@@ -120,6 +120,7 @@ For long workflows, keep external state snapshots:
 - `.omg/state/checkpoint.md`
 - `.omg/state/hooks.json`
 - `.omg/state/hooks-validation.md`
+- `.omg/state/spend.json` (count-based ledger written by the hook; additive, optional)
 
 These files help resume work without replaying every raw turn.
 

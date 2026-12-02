@@ -90,7 +90,25 @@ Recommended behavior:
 - `OMG_STATE_ROOT=<dir>`: overrides the default `.omg/state` location for retained hook state such as `learn-watch.json`.
 - `OMG_HOOK_PROFILE=minimal|balanced|strict`: `minimal` suppresses learn nudges.
 - `OMG_DISABLED_HOOKS=learn`: disables only the learn-signal hook.
+- `OMG_DISABLED_HOOKS=spend`: disables only the spend ledger written by the same hook.
 - `OMG_MODEL_ROUTING`, `OMG_MODEL_ROUTING_TRACE`: legacy from the retired router; no effect.
+
+## Spend Ledger (`learn.js`, `PreInvocation`)
+
+`hooks/scripts/learn.js` keeps two state files from one transcript read:
+
+- `.omg/state/learn-watch.json`: learn nudge state (unchanged schema).
+- `.omg/state/spend.json`: count-based ledger with `schema`, `sessions`, and `totals`.
+  Each session row carries `turns`, `steps`, `tool_calls`, `thinking`, `bytes`, `tools` (top 12 by
+  count), and `updated_at`; `totals` sums the retained sessions (last 20 by `updated_at`).
+
+Design rules that keep it cheap and trustworthy:
+
+- It emits nothing, so it adds no tokens to the invocation; it runs before every learn-only early return.
+- Counts are recomputed from the transcript and merged with `max()`, so a retried turn or a repeated
+  pass cannot double-count, and a truncated transcript cannot lower the total.
+- It never invents token usage. `/usage` remains authoritative for quota.
+- Delegated subagent turns are skipped, matching the learn nudge, so lane work is not counted twice.
 
 Disable all OmA hooks with `agy plugin disable oma`. Use `/usage` and `agy models` for authoritative usage and model status.
 

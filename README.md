@@ -227,6 +227,7 @@ What replaced it:
 Usage/quota visibility:
 
 - OmA never estimates token usage.
+- It does count work: the `PreInvocation` hook keeps `.omg/state/spend.json` (turns, steps, tool calls, thinking steps, transcript size, tool histogram) and `/oma-status` reports it. See [Cost Controls](#cost-controls).
 - Use `/usage`, `/model`, and `agy models` for authoritative quota and model status.
 - Legacy `.omg/state/quota-watch.json` files can be ignored.
 
@@ -239,12 +240,14 @@ OmA ships a safety-hardened learn-signal hook so `/oma-learn` nudges appear only
 - Why `PreInvocation`: it can inject a non-blocking `systemMessage`. A `Stop` hook has no non-blocking channel — its `reason` is delivered by returning `continue`, which costs an extra model turn and, on a transport error, loops. See `docs/specs/agy-findings.md`.
 - Reads the agy JSONL transcript (`transcriptPath`) and keeps working when the transcript is missing.
 - State artifact: `.omg/state/learn-watch.json` (deduped event key, prompt-once session tracking, and sanitized state)
+- Second responsibility, same transcript pass: `.omg/state/spend.json` (count-based ledger, see [Cost Controls](#cost-controls)). It emits nothing, so it costs no tokens, and it is not gated on the learn nudge
 - Deep-interview lock source (read-only): `.omg/state/deep-interview.json`
 - Runtime controls:
   - `OMG_STATE_ROOT=<dir>` to move `learn-watch.json` beside other OmA state
   - `OMG_HOOKS_QUIET=1` to keep the hook silent while preserving state updates
   - `OMG_HOOK_PROFILE=minimal|balanced|strict` (`minimal` suppresses learn nudges)
   - `OMG_DISABLED_HOOKS=learn` to disable only the learn-signal hook by env
+  - `OMG_DISABLED_HOOKS=spend` to keep the nudge but stop writing the spend ledger
   - when no reliable session `cwd` is available, learn-state persistence is skipped to avoid cross-project collisions
 
 Safety behavior:
@@ -361,6 +364,26 @@ Retained skills are intentionally limited to a compact set so the plugin loads l
 | 4 | Active task brief + workspace/taskboard state | Keep current objective, active lanes, and acceptance criteria visible |
 | 5 | Latest execution traces | Feed immediate iteration and review loops without replaying full raw history |
 
+## Cost Controls
+
+The always-on prefix is re-sent on every request; everything else grows from there. Each surface below has an owner, a budget, and a place where the budget is checked.
+
+| Surface | Control | Where |
+| --- | --- | --- |
+| Always-on prefix (rule + skill descriptions + agent frontmatter) | Size ceiling and volatile-content check in CI; ~11.8 KB (~3k tokens) today, ratcheted down as it shrinks | `scripts/check-budget.js`, `npm run test:budget` |
+| Run length | `--cycles=N` / `--slices=N` per invocation, or `max_autonomous_cycles` in `.omg/state/mode.json`; responses report `cycles n/N, slices n/N` | `/oma-loop`, `/oma-goal`, `/oma-autopilot`, `/oma-ralph` |
+| Worker output | 30-line handoffs, 20-line review findings, one acceptance row per criterion, failing lines only | `/oma-team-exec`, `/oma-team-verify`, `/oma-team-fix` |
+| Stage thinking depth | Stage table (tier + effort per stage) mapped onto the native `/model` and `/effort` settings | `/oma-team-assemble` |
+| Repeated failure | The same failure signature twice, or an unchanged patch, is a blocker to escalate | `/oma-loop`, `/oma-team-verify`, `/oma-team-fix` |
+| Work spent | Count-based ledger: turns, steps, tool calls, thinking steps, transcript bytes, tool histogram | `.omg/state/spend.json`, reported by `/oma-status` |
+
+Rules of thumb:
+
+- Raising a budget mid-run to keep going is out of contract. Stop, report `budget: cycles n/N, slices n/N`, and hand back the command that continues.
+- The CI ceiling is a ratchet: lower it when the prefix shrinks, never raise it to make a check pass.
+- Spend the expensive tier on judgement work (plan, prd, verify, root cause) and the cheap tier on bookkeeping and well-specified single-file slices.
+- The ledger counts work, not quota; `/usage` stays authoritative for quota.
+
 ## Project Structure
 
 ```text
@@ -385,6 +408,7 @@ oh-my-antigravity/
 |     |- workspace.json
 |     |- workflow.md
 |     |- checkpoint.md
+|     |- spend.json             # count-based ledger (additive, optional)
 |     `- interviews/
 |        |- active.json
 |        `- [slug]/
@@ -420,13 +444,16 @@ oh-my-antigravity/
 | Output is verbose, generic, or repetitive | Reasoning/gate posture too weak for the target artifact | Raise `/oma-reasoning` effort (optionally teammate overrides) and rerun `/oma-team-verify` |
 | `agy plugin validate --strict` fails on a warning | Marketplace metadata or a stray legacy path | Run `npm run test:package` and fix the reported field or path |
 | Autonomous flow confirms too often (or too little) | Approval posture not aligned to task risk | Run `/oma-approval suggest|auto|full-auto` and recheck guardrails |
+| A loop keeps going past its budget | The count belongs to one invocation, and a fresh invocation starts a new one | Pass `--cycles=N --slices=N` with the command, read the reported `budget: cycles n/N, slices n/N`, and do not raise it mid-run |
+| `/oma-status` shows `ledger not recorded` | No non-delegated `PreInvocation` has run with a readable transcript, or the ledger is disabled | Run a turn, check `OMG_HOOK_PROFILE` and `OMG_DISABLED_HOOKS=spend`, then read `.omg/state/spend.json` |
+| `npm test` fails on the context budget | Always-on rule, skill descriptions, or agent frontmatter grew, or a rule gained a date/absolute path | Trim the added text; lower the ceiling after a real reduction and never raise it to pass |
 | Setup health is unclear before long run | State/config drift accumulated | Run `/oma-doctor` (or `/oma-doctor team`) and apply remediation list |
 
 ## Migration Notes
 
 Nothing is dropped: all 45 commands keep their behavior and gain a hyphenated skill name, and all 11 retained skills keep their names. The only intentional rename is `/oma:<name>` -> `/oma-<name>`, because agy skills are invoked with a slash and colons in skill names are risky.
 
-State and environment contracts did not change: `.omg/state/` keeps the same files and schemas, and `OMG_DISABLED_HOOKS`, `OMG_HOOKS_QUIET`, `OMG_HOOK_PROFILE`, `OMG_STATE_ROOT`, and `OMG_MODEL_ROUTING*` keep their meanings.
+State and environment contracts did not change: `.omg/state/` keeps the same files and schemas, and `OMG_DISABLED_HOOKS`, `OMG_HOOKS_QUIET`, `OMG_HOOK_PROFILE`, `OMG_STATE_ROOT`, and `OMG_MODEL_ROUTING*` keep their meanings. The cost ledger (`.omg/state/spend.json`) is additive: no existing state file changed shape.
 
 ### Command migration
 

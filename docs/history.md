@@ -2,6 +2,25 @@
 
 All notable changes to oh-my-antigravity are documented here.
 
+## Unreleased - cost efficiency (2026-12-02)
+
+No workflow contract, state schema, command name, or agent role changed; this reduces what each contract costs to run. Rationale, measurements, and the benchmark plan are in `docs/specs/cost-efficiency-review.md`.
+
+### Added
+
+- `scripts/check-budget.js` and `npm run test:budget` (also a CI step): byte ceilings for the always-on rule and the whole always-on prefix, plus a volatile-content check (date literals, absolute paths, hostnames) that would break a byte-exact cached prefix.
+- Count-based spend ledger at `.omg/state/spend.json`, written by the existing `PreInvocation` hook from the transcript it already parses: turns, steps, tool calls, thinking steps, transcript bytes, and a tool histogram per conversation, merged into totals. It emits nothing, so it adds no tokens, and `OMG_DISABLED_HOOKS=spend` turns it off without losing the learn nudge.
+- Stage-level tier/effort table in `/oma-team-assemble`: plan, prd, verify, and root-cause work map to `pro` with higher effort; bookkeeping and well-specified single-file slices map to `flash` with lower effort. Advisory only, never a model ID.
+
+### Changed
+
+- `rules/oma-core.md` 7,509 -> 5,238 bytes (-30%); the always-on prefix drops from 14.0 KB to 11.8 KB, about 575 fewer tokens re-sent on every request, with no contract dropped.
+- `loop`, `goal`, `autopilot`, and `ralph` take a cycles + slices budget (`--cycles=N`, `--slices=N`, or `mode.json` `max_autonomous_cycles`), report `budget: cycles n/N, slices n/N`, and stop with the command that continues the work instead of raising the budget mid-run.
+- Worker and stage output is capped: 30-line handoffs, 20-line review findings, one acceptance row per criterion, failing lines only; the merged `/oma-team` report deduplicates instead of re-pasting stage output.
+- A repeated failure signature (or an unchanged patch) is a blocker in `loop`, `goal`, `autopilot`, `ralph`, `team`, `team-verify`, and `team-fix`.
+- `/oma-status` reports the loop budget and the spend ledger.
+- `.omg/state/spend.json` is additive: no existing state file changed shape.
+
 ## 0.9.2-agy.2 - Phase 2 review and localized docs (2026-12-02)
 
 No workflow, state, or naming contract changed in this release; it aligns the shipped guidance with the agy 1.5.21 surface and repairs the translated docs.
