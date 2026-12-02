@@ -21,11 +21,23 @@ function parseFrontmatter(content) {
     if (!line || line.startsWith("#")) {
       continue;
     }
-    const kv = line.match(/^([A-Za-z0-9_-]+)\s*=\s*"(.*)"$/);
+    // Antigravity reads YAML frontmatter; TOML-style `key = "value"` is
+    // rejected by the loader, so fail loudly here instead of shipping it.
+    const kv = line.match(/^([A-Za-z0-9_-]+):\s*(.*)$/);
     if (!kv) {
       return { error: `invalid frontmatter line: ${rawLine}` };
     }
-    const [, key, value] = kv;
+    const [, key, rawValue] = kv;
+    let value = rawValue.trim();
+    if (value.startsWith('"')) {
+      try {
+        value = JSON.parse(value);
+      } catch {
+        return { error: `invalid quoted frontmatter value: ${rawLine}` };
+      }
+    } else if (value.startsWith("'") && value.endsWith("'") && value.length > 1) {
+      value = value.slice(1, -1).replace(/''/g, "'");
+    }
     if (Object.prototype.hasOwnProperty.call(result, key)) {
       return { error: `duplicate frontmatter key: ${key}` };
     }

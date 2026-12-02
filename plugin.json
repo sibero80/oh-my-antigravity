@@ -1,0 +1,10 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "oma",
+  "version": "0.9.2-agy.1",
+  "description": "Context engineering and multi-agent workflow pack for Antigravity CLI. Fork of oh-my-antigravity 0.9.2.",
+  "author": "sibero80",
+  "homepage": "https://github.com/sibero80/oh-my-antigravity",
+  "repository": "https://github.com/sibero80/oh-my-antigravity",
+  "logo": "resources/image/oma_logo_02_small.png"
+}
