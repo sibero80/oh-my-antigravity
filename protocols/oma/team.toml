@@ -16,7 +16,7 @@ Execution protocol (staged):
 8. `team-exec`: Delegate implementation slices to `oma-executor` with explicit lane/subagent context and terse success reporting. Dispatch through native Antigravity CLI subagents (async, background) with the stable task id in the prompt; subagents return handoffs, and only the lock-owning orchestrator updates `taskboard.md`. Point the operator at `/agents` and `/tasks` for live progress.
 9. `team-verify`: Delegate validation to `oma-reviewer` and `oma-verifier` (include anti-slop quality check plus lane/handoff evidence).
 10. `team-fix`: If verification fails, delegate root-cause and patches to `oma-debugger` + `oma-executor`.
-11. Repeat steps 8-10 until acceptance criteria pass, all tracked tasks are verified, or blockers are explicit.
+11. Repeat steps 8-10 until acceptance criteria pass, all tracked tasks are verified, or blockers are explicit. Treat a repeated failure signature (same failing command plus first error line, paths and line numbers stripped) or an unchanged fix as a blocker: escalate it instead of running another identical cycle.
 12. If an assigned implementation/review agent is unavailable ("agent not found"), retry once using a mapped fallback lane and record the reroute reason.
 13. If permissions/tools are denied, do not retry unchanged commands; mark blocker and route to explicit approval or fallback path.
 14. Return one merged lifecycle report.

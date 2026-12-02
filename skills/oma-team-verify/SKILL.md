@@ -22,7 +22,7 @@ Protocol:
    - require concise, evidence-anchored language in final output
 8. Run adversarial checks for regression/security edge-cases where applicable.
 9. Classify issues as blocker, major, or minor.
-10. Produce targeted fix list for `team-fix`, anchored to task IDs and termination reasons when applicable.
+10. Produce targeted fix list for `team-fix`, anchored to task IDs and termination reasons when applicable. Carry the failure signature (command plus first error line, paths and line numbers stripped) per item; if a signature already appeared in an earlier round, classify it `blocker` instead of queueing another fix round.
 11. Order the fix backlog by priority first (`p0` -> `p3`), then severity.
 12. Read `.omg/state/session-lock.json` before mutating the shared board.
 13. If filesystem tools are available:
