@@ -39,6 +39,7 @@ State handling:
 - Native `/teamwork`, `/boost`, and `/swarm` are operator-invoked alternatives; never start them from this pipeline, and keep OmA state authoritative if the operator switches.
 
 Final report format:
+- Stage outputs are already capped (30-line handoffs, 20-line findings, one matrix row per criterion). Merge and deduplicate them instead of re-pasting.
 - Keep it concise and operator-facing.
 - Include `Pipeline Summary`, `Team Assembly`, `Critical Path Status`, `Stage Results`, `Work Completed`, `Validation`, and `Open Items`.
 - Collapse stage details when a stage was skipped, unchanged, or ended on the normal success path; expand only blocker or early-stop branches.

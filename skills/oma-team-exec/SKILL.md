@@ -28,6 +28,7 @@ Protocol:
 7. Delegate implementation to `oma-executor` with explicit lane/subagent context.
    - dispatch through native Antigravity CLI subagents (async, background): name the target with `TypeName: oma-executor`, put a stable task id (the `taskboard.md` row id) in `Prompt`, and leave `Workspace` at inherit unless `.omg/state/workspace.json` records an isolated lane
    - subagents stay read-mostly: they return a handoff summary, and only the lock-owning orchestrator writes `.omg/state/taskboard.md`
+   - cap the handoff at 30 lines, bullets only: task id, changed files, commands run, pass/fail, open questions. No file bodies, no full diffs, and no logs beyond the failing lines; the orchestrator reads what it needs from the files
    - do not assume legacy wrapped subagent tools are available
 8. If the requested implementation agent is unavailable (for example "agent not found"), retry once with fallback routing:
    - low-risk slice -> `oma-quick`
@@ -74,7 +75,7 @@ Output format:
 - ...
 
 ## Handoff Notes
-- ...
+- budget: <= 30 lines, bullets only (files, evidence, open questions)
 
 ## Ready For team-verify
 - ...

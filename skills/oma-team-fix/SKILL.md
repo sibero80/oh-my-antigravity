@@ -14,11 +14,12 @@ Protocol:
 1. Consume fix backlog from `team-verify`.
 2. Patch only verified failures or explicitly listed unknown gaps (no scope expansion).
 3. Prioritize by severity first, then by task priority (`p0` -> `p3`) when available.
-4. Delegate root-cause analysis to `oma-debugger`.
-5. Delegate patching to `oma-executor` with minimal diffs.
+4. Delegate root-cause analysis to `oma-debugger`, capped at 10 lines: cause, evidence, confidence.
+5. Delegate patching to `oma-executor` with minimal diffs and the same 30-line handoff budget as `team-exec`.
 6. Confirm which issues are resolved vs still open.
 7. If a fix is permission-blocked, keep it open with explicit approval/fallback notes.
-8. Return a clear handoff for the next `team-verify`.
+8. If the patch is identical to an earlier attempt, or the failure signature is unchanged after the patch, stop and escalate instead of retrying.
+9. Return a clear handoff for the next `team-verify`.
 
 Output format:
 ## Stage
@@ -29,7 +30,7 @@ Output format:
 | --- | --- | --- | --- |
 
 ## Remaining Issues
-- ...
+- one line per issue, with the failure signature when it repeated
 
 ## Next Verification Scope
-- ...
+- re-verify only the patched criteria and their direct regressions

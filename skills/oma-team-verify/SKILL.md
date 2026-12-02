@@ -12,9 +12,9 @@ Use the user request following this skill invocation.
 
 Protocol:
 1. Read `.omg/state/taskboard.md` and `.omg/state/workspace.json` when available, then identify the active verification queue and lane health.
-2. Delegate review to `oma-reviewer`.
-3. Delegate acceptance-gate checks to `oma-verifier`.
-4. Validate each acceptance criterion with evidence, including explicit lane/subagent context when work crossed lanes or ended early.
+2. Delegate review to `oma-reviewer`, capped at 20 lines: one line per finding with file:line, severity, and why it matters.
+3. Delegate acceptance-gate checks to `oma-verifier`, capped at one matrix row per criterion plus the failing evidence only.
+4. Validate each acceptance criterion with evidence, including explicit lane/subagent context when work crossed lanes or ended early. Quote the failing lines, never the whole log or file.
 5. Treat missing proof as `unknown` (not pass) and call out evidence required to close the gap.
 6. Mark tasks `verified` only when evidence is explicit, lane state is safe, and criterion coverage is complete.
 7. Run anti-slop quality gate:
@@ -38,7 +38,7 @@ Output format:
 | --- | --- | --- | --- | --- | --- |
 
 ## Review Findings
-- ...
+- one line per finding, severity first (budget: 20 lines)
 
 ## Lane / Handoff Risks
 - ...
@@ -49,6 +49,7 @@ Output format:
 - notes:
 
 ## Fix Backlog
+- one line per item: id, priority, required change
 1. ...
 2. ...
 3. ...

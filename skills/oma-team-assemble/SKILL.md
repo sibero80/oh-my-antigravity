@@ -41,7 +41,7 @@ Protocol:
    - explicit message flow between lanes
    - workspace/worktree lane ownership when `.omg/state/workspace.json` exists
    - lane cleanliness/trust notes when `.omg/state/workspace.json` exists
-   - explicit subagent handoff schema (`owner`, `lane`, `evidence`, `termination`)
+   - explicit subagent handoff schema (`owner`, `lane`, `evidence`, `termination`), capped at 30 lines so lane output stays a summary, not a transcript
    - agent-unavailable fallback map (for example `oma-executor` -> `oma-quick` once for low-risk slices)
    - avoid duplicate unresolved delegation across lanes
    - trigger conditions for verify/fix loops
