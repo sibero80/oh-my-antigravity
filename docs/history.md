@@ -2,6 +2,34 @@
 
 All notable changes to oh-my-antigravity are documented here.
 
+## 0.9.2-agy.1 - agy-native fork (2026-12-02)
+
+Fork of upstream `v0.9.2` that runs as a first-class Antigravity CLI (`agy`) plugin. Upstream has since diverged to v1.x with a different guarded-workflow design; this line keeps the 0.9.2 workflow contract.
+
+### Added
+
+- Root `plugin.json` manifest and root `hooks.json`.
+- `protocols/oma/*.toml` command sources, generating 45 `oma-*` skills with `npm run build:skills`.
+- Generated `rules/oma-core.md` always-on rule (single load, inside agy's rules budget).
+- `scripts/check-package.js` offline package check and agy `--strict` validation in CI.
+- `docs/specs/agy-findings.md` (Phase 0 evidence) and `docs/guide/headless.md`.
+
+### Changed
+
+- Renamed every `/oma:<name>` command to `/oma-<name>` (45 commands; full table in the README). This is the only intentional rename.
+- Converted the 11 retained skills from TOML-style to YAML frontmatter, which agy requires.
+- Moved the learn signal from `AfterAgent` to `PreInvocation`, reading the agy JSONL transcript; `.omg/state/learn-watch.json` keeps its schema.
+- Replaced pinned model IDs with `pro` / `flash` / `inherit` tiers; `/oma-model` is now an advisor for the native Orchestrator.
+- `/oma-approval` maps postures onto native Agent Mode and Tool Permission without bypassing either.
+- Team lanes dispatch through native async subagents; researcher fan-out uses `run_workflow`; `/oma-status` points at `/agents` and `/tasks`.
+- `/oma-rules` and `/oma-memory` mirror enforceable packs to `.agents/rules/` with agy triggers.
+- Loop, ralph, goal, and ultragoal respect the native Stop continuation guard.
+
+### Removed
+
+- The `BeforeModel` model router hook and its script. Antigravity CLI has no `BeforeModel` event and a hook cannot change the model. `OMG_MODEL_ROUTING*` and `.omg/state/model-router-last.json` remain documented legacy artifacts.
+- `hooks/hooks.json` and the `${PLUGIN_ROOT}`-style bootstrap wrapper, because plugin hooks load only from the root `hooks.json`.
+
 ## v0.9.2 - Orbit Router Diagnostics (2026-06-23)
 
 ### Added

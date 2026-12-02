@@ -127,12 +127,12 @@ These files help resume work without replaying every raw turn.
 
 Use these commands to keep context healthy:
 
-- `/oma:status` to inspect stage/mode/progress
-- `/oma:cache` to audit cache stability risks
-- `/oma:optimize` to reduce context bloat and churn
-- `/oma:checkpoint` to save compact resume state
-- `/oma:hooks` to inspect hook trigger policy
-- `/oma:hooks-validate` to catch unsafe/non-deterministic hook graphs
+- `/oma-status` to inspect stage/mode/progress
+- `/oma-cache` to audit cache stability risks
+- `/oma-optimize` to reduce context bloat and churn
+- `/oma-checkpoint` to save compact resume state
+- `/oma-hooks` to inspect hook trigger policy
+- `/oma-hooks-validate` to catch unsafe/non-deterministic hook graphs
 
 ## Cache-Miss Triage
 

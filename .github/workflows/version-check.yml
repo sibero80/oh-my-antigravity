@@ -1,31 +1,67 @@
-name: Version Consistency Check
+name: Version and Plugin Consistency Check
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, agy-native ]
     paths:
       - 'package.json'
+      - 'plugin.json'
+      - 'hooks.json'
       - 'gemini-extension.json'
-      - 'scripts/check-version.js'
-      - 'scripts/sync-version.js'
+      - 'skills/**'
+      - 'agents/**'
+      - 'rules/**'
+      - 'protocols/**'
+      - 'hooks/**'
+      - 'scripts/**'
+      - '.github/workflows/version-check.yml'
   pull_request:
-    branches: [ main ]
+    branches: [ main, agy-native ]
     paths:
       - 'package.json'
+      - 'plugin.json'
+      - 'hooks.json'
       - 'gemini-extension.json'
-      - 'scripts/check-version.js'
-      - 'scripts/sync-version.js'
+      - 'skills/**'
+      - 'agents/**'
+      - 'rules/**'
+      - 'protocols/**'
+      - 'hooks/**'
+      - 'scripts/**'
+      - '.github/workflows/version-check.yml'
 
 jobs:
-  check-version:
+  check-package:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '20'
-          
-      - name: Run version check script
+
+      - name: Version consistency
         run: node scripts/check-version.js
+
+      - name: Skill metadata
+        run: node scripts/check-skill-metadata.js
+
+      - name: Generated artifacts are current
+        run: node scripts/build-skills.mjs --check
+
+      - name: Offline package structure
+        run: node scripts/check-package.js
+
+  validate-plugin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Antigravity CLI
+        run: |
+          curl -fsSL https://antigravity.google/cli/install.sh | bash
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Validate against the agy loader
+        run: agy plugin validate . --strict

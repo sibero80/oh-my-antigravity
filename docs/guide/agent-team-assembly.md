@@ -11,11 +11,11 @@ Some requests are not pure coding tasks. They mix:
 - implementation and validation
 - report or content packaging
 
-`/oma:team-assemble` builds a roster that matches this shape before execution starts.
+`/oma-team-assemble` builds a roster that matches this shape before execution starts.
 
 ## Command Entry Points
 
-- `/oma:team-assemble "<task>"`
+- `/oma-team-assemble "<task>"`
 - `$team-assemble "<task>"`
 
 These entry points create a team charter with role lanes, model profile, and handoff protocol.
@@ -25,7 +25,7 @@ These entry points create a team charter with role lanes, model profile, and han
 OmA assumes Gemini CLI preview features are enabled so preview-backed aliases can resolve to the newest available preview model when Gemini CLI supports it.
 If the extension is loaded, `team-assemble` is available through:
 
-- `/oma:team-assemble`
+- `/oma-team-assemble`
 - `$team-assemble`
 
 ## Stage Model
@@ -125,20 +125,20 @@ Use these to resume sessions without rebuilding the full decision context.
 ## Recommended Sequence
 
 ```text
-/oma:doctor team
-/oma:intent "<task>"
-/oma:team-assemble "<task>"
+/oma-doctor team
+/oma-intent "<task>"
+/oma-team-assemble "<task>"
 # approve roster
-/oma:team "<same task>"
-/oma:loop "Continue unresolved verify backlog"
+/oma-team "<same task>"
+/oma-loop "Continue unresolved verify backlog"
 ```
 
 ## Failure Handling
 
 If the team stalls:
 
-1. Re-run `/oma:team-assemble` with tighter constraints.
+1. Re-run `/oma-team-assemble` with tighter constraints.
 2. Reduce lane count and simplify role overlap.
-3. Force verification-first loop via `/oma:team-verify`.
-4. Use `/oma:consensus` when strategy lanes disagree.
+3. Force verification-first loop via `/oma-team-verify`.
+4. Use `/oma-consensus` when strategy lanes disagree.
 

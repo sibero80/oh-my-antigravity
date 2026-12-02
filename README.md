@@ -11,14 +11,11 @@
 [한국어](docs/README_ko.md) | [日本語](docs/README_ja.md) | [Français](docs/README_fr.md) | [中文](docs/README_zh.md) | [Español](docs/README_es.md)
 
 > [!IMPORTANT]
-> **Antigravity CLI:** Gemini CLI will be replaced by Antigravity CLI on June 18th.
->
-> If you previously installed `oh-my-gemini-cli` in Gemini CLI, Antigravity CLI will ask whether to import plugins during installation. Check that option to bring your plugin over.
->
-> You can also install OmA directly with:
+> **This is a fork.** It continues the upstream 0.9.2 line as a native Antigravity CLI (`agy`) plugin. Upstream has since diverged to v1.x with a different guarded-workflow design, so the install commands below point at this fork's `agy-native` branch — not at a bare repository URL, which would install v1.x.
 >
 > ```bash
-> agy plugin install https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity
+> git clone --branch agy-native https://github.com/sibero80/oh-my-antigravity.git
+> agy plugin install ./oh-my-antigravity
 > ```
 
 Context-engineering-powered multi-agent workflow pack for Antigravity CLI.
@@ -30,7 +27,7 @@ Context-engineering-powered multi-agent workflow pack for Antigravity CLI.
 This project started from that observation:
 "What if we bring that harness model to Gemini CLI?"
 
-OmA extends Gemini CLI from a single-session assistant into a structured, role-driven engineering workflow.
+OmA extends Antigravity CLI from a single-session assistant into a structured, role-driven engineering workflow.
 
 
 <p align="center">
@@ -39,57 +36,77 @@ OmA extends Gemini CLI from a single-session assistant into a structured, role-d
 
 ## Quick Start
 
-### Installation
+### Installation (Antigravity CLI)
 
-Install from GitHub using the official Gemini Extensions command:
-
-```bash
-gemini extensions install https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity
-```
-
-Verify in interactive mode:
-
-```text
-/extensions list
-```
-
-Verify in terminal mode:
+Install this fork's `agy-native` branch as a plugin:
 
 ```bash
-gemini extensions list
+git clone --branch agy-native https://github.com/sibero80/oh-my-antigravity.git
+agy plugin install ./oh-my-antigravity
 ```
+
+If the branch is pushed to a remote you control, the tree URL form works too:
+
+```bash
+agy plugin install https://github.com/<owner>/oh-my-antigravity/tree/agy-native
+```
+
+Verify what loaded:
+
+```bash
+agy plugin list
+agy plugin validate . --strict
+```
+
+`agy plugin list` should report **56 skills**, **14 agents**, **1 hook**, **1 rule**, **0 MCP servers**.
 
 Run a smoke test:
 
 ```text
-/oma:status
+/oma-status
 ```
 
 Run a goal-style autonomous delivery loop:
 
 ```text
-/oma:goal "Implement the requested change, update tests, and verify acceptance criteria"
+/oma-goal "Implement the requested change, update tests, and verify acceptance criteria"
 ```
 
-Note: extension install/update commands run in terminal mode (`gemini extensions ...`), not in interactive slash-command mode.
+If you previously imported the Gemini CLI extension, remove that copy first so the two do not load duplicate skills and agents:
 
-## What's New in v0.9.2
+```bash
+agy plugin uninstall oh-my-antigravity
+```
 
-- **Orbit Router Diagnostics**: The quiet `BeforeModel` router can now write an opt-in last-decision trace to `.omg/state/model-router-last.json`.
-- **Trace Without Noise**: Set `OMG_MODEL_ROUTING_TRACE=1` to capture selected lane, model, strategy, and match reason without restoring the old per-request banner.
-- **Doctor/Status Visibility**: `/oma:doctor`, `/oma:status`, `/oma:model`, and hook validation guidance now account for router trace freshness and missing custom lane mappings.
-- **Version Bump**: Bumped project and extension version to `v0.9.2`.
+### Installation (Gemini CLI — legacy)
 
-## Extension Boundary and Upgrade Safety
+`gemini-extension.json` is kept as a legacy marker, so Gemini CLI users can still install the extension. This release targets Antigravity CLI: commands and hooks are now agy skills and agy events, and the always-on context lives in `rules/oma-core.md`.
 
-- Install and update OmA through `gemini extensions ...`; do not rely on copied command/skill folders as the primary runtime path.
-- Keep one authoritative OmA hook registration path per event. Mixing extension-managed hooks with manual duplicates is the fastest way to get repeated AfterAgent output or stale behavior.
-- When OmA feels stale after an update, check `gemini extensions list` first, then refresh or reinstall the extension before editing shipped files.
-- For long or multi-lane work, treat `/oma:workspace audit` as the default preflight before review, automation, or `team-exec`.
+```bash
+gemini extensions install https://github.com/sibero80/oh-my-antigravity
+```
+
+## What's New in 0.9.2-agy.1
+
+- **Native agy plugin**: root `plugin.json` and `hooks.json`, so `agy plugin install` loads OmA as a first-class plugin (56 skills, 14 agents, 1 hook, 1 rule).
+- **Commands are skills**: every `/oma:x` became `/oma-x`, generated from `protocols/oma/*.toml` by `npm run build:skills`. Nothing is dropped; see the migration table.
+- **Rules, not root context**: the always-on context is generated into `rules/oma-core.md` and loads once, inside agy's rules budget.
+- **Hooks on agy events**: the learn signal runs on `PreInvocation` with a non-blocking message. The `BeforeModel` model router is retired (Antigravity CLI has no such event); `/oma-model` is now an advisor that maps lanes onto the native Orchestrator.
+- **Tiers, not model IDs**: no dated model ID is pinned anywhere; lanes use `pro` / `flash` / `inherit`.
+- **Native mechanisms**: team lanes dispatch through async subagents, researcher fan-out uses `run_workflow`, and status points at `/agents` and `/tasks`.
+- **Version**: `0.9.2-agy.1`, based on upstream `v0.9.2`.
+
+## Plugin Boundary and Upgrade Safety
+
+- Install and update OmA through `agy plugin install` / `agy plugin update`; do not copy skill folders by hand as the primary runtime path.
+- Plugin hooks load from `hooks.json` at the plugin root. A workspace `.agents/hooks.json` also runs, so keep one authoritative OmA hook registration path per event to avoid duplicate signals.
+- When OmA feels stale after an update, check `agy plugin list` first, then reinstall the plugin before editing shipped files.
+- For long or multi-lane work, treat `/oma-workspace audit` as the default preflight before review, automation, or `team-exec`.
+- Keep shared workflow state in `.omg/state/`. `PLUGIN_DATA` is for plugin-private caches only.
 
 ## Interview Session Storage
 
-- `/oma:interview` session state is now intended to live under `.omg/state/interviews/[slug]/` instead of one shared interview file.
+- `/oma-interview` session state is now intended to live under `.omg/state/interviews/[slug]/` instead of one shared interview file.
 - `.omg/state/interviews/active.json` tracks the current interview so resume/status commands stay deterministic without mixing separate requirement threads.
 - This keeps multiple requirement-discovery passes in the same project distinguishable and archive-friendly.
 
@@ -104,11 +121,11 @@ Note: extension install/update commands run in terminal mode (`gemini extensions
 
 | Item | Summary |
 | --- | --- |
-| Delivery model | Official Gemini CLI extension (`gemini-extension.json`) |
-| Core building blocks | `GEMINI.md`, `agents/`, `commands/`, `skills/`, `context/` |
+| Delivery model | Native Antigravity CLI plugin (`plugin.json` + `hooks.json`); `gemini-extension.json` kept as a legacy marker |
+| Core building blocks | `rules/`, `agents/`, `skills/`, `protocols/`, `context/`, `hooks/` |
 | Main use case | Complex implementation tasks that need plan -> execute -> review loops |
-| Control surface | Slash-command-first `/oma:*` control plane + 11 retained `$skills` (including `oma-plan` alias) + sub-agent delegation |
-| Default model strategy | Configurable via `/oma:model` (`balanced` uses the `pro` tier for planning and review and the `flash` tier for execution and quick edits, with optional `auto` or `custom` overrides; the native Orchestrator resolves the actual model) |
+| Control surface | Slash-command-first `/oma-*` skills (45 migrated commands) + 11 retained skills (including `oma-plan`) + native subagent delegation |
+| Default model strategy | Configurable via `/oma-model` (`balanced` uses the `pro` tier for planning and review and the `flash` tier for execution and quick edits, with optional `auto` or `custom` overrides; the native Orchestrator resolves the actual model) |
 
 ## Why OmA
 
@@ -119,7 +136,7 @@ Note: extension install/update commands run in terminal mode (`gemini extensions
 | Parallel lanes or worktrees drift out of sync | `workspace` + `taskboard` keep lane ownership, task IDs, and verification state compact and explicit |
 | Permission-denied tool calls keep looping with no recovery path | Denied actions become explicit approval/fallback events with blocker tracking |
 | Deep interview sessions get interrupted by automated nudges | Learn-signal hook suppresses nudges while deep-interview lock is active and resumes only after lock release |
-| Repetitive prompt engineering for common jobs | Slash commands for operational control plus retained deep-work skills (`$plan`, `$oma-plan`, `$execute`, `$research`) |
+| Repetitive prompt engineering for common jobs | Slash commands for operational control plus retained deep-work skills (`/plan`, `/oma-plan`, `/execute`, `/research`) |
 | Drift between "what was decided" and "what was changed" | Review and debugging roles inside the same orchestration loop |
 
 ## Dynamic Team Assembly
@@ -139,7 +156,7 @@ Use `team-assemble` when a fixed engineering roster is not enough.
 Example flow:
 
 ```text
-/oma:team-assemble "Compare 3 competitors and produce an exec report"
+/oma-team-assemble "Compare 3 competitors and produce an exec report"
 -> proposes: researcher x3 + consultant + editor + director
 -> asks: Proceed with this team? (yes/no)
 -> after approval: team-plan -> team-prd -> taskboard -> team-exec -> team-verify -> team-fix
@@ -147,37 +164,37 @@ Example flow:
 
 Activation note:
 - No separate research-preview setting is required in OmA.
-- If the extension is loaded, `/oma:team-assemble` is immediately available.
+- If the extension is loaded, `/oma-team-assemble` is immediately available.
 
 ## Workspace and Taskboard Control
 
 Use `workspace` and `taskboard` when work spans multiple roots, multiple implementation lanes, or long verify/fix loops.
 
-- `/oma:workspace` keeps the primary root plus optional worktree/path lanes in `.omg/state/workspace.json`.
+- `/oma-workspace` keeps the primary root plus optional worktree/path lanes in `.omg/state/workspace.json`.
 - Each lane can also carry a compact baseline branch/HEAD anchor so handoffs and resume flows can detect unexpected branch drift before implementation or review.
-- `/oma:workspace audit` checks lane cleanliness, trust status, and handoff readiness before parallel execution, review, or automation.
-- `/oma:taskboard` keeps stable task IDs, owners, dependencies, statuses (`todo`, `ready`, `in-progress`, `blocked`, `done`, `verified`), baseline anchors, lane-health notes, and evidence pointers in `.omg/state/taskboard.md`.
+- `/oma-workspace audit` checks lane cleanliness, trust status, and handoff readiness before parallel execution, review, or automation.
+- `/oma-taskboard` keeps stable task IDs, owners, dependencies, statuses (`todo`, `ready`, `in-progress`, `blocked`, `done`, `verified`), baseline anchors, lane-health notes, and evidence pointers in `.omg/state/taskboard.md`.
 - `team-plan` seeds stable task IDs plus lane assumptions and baseline anchors, `team-exec` pulls the smallest ready slice with explicit lane/subagent context and baseline checks, and `team-verify` marks tasks verified only with evidence plus safe lane state.
 - `checkpoint` and `status` can reference these files instead of replaying the whole chat, which improves cache stability and reduces token waste.
-- `/oma:recall "<query>"` performs state-first recall and bounded fallback search, so you can recover prior rationale without replaying full transcripts.
+- `/oma-recall "<query>"` performs state-first recall and bounded fallback search, so you can recover prior rationale without replaying full transcripts.
 
 Example flow:
 
 ```text
-/oma:workspace set .
-/oma:workspace audit
-/oma:workspace add ../feature-auth oma-executor
-/oma:taskboard sync
-/oma:taskboard next
-/oma:recall "why was auth lane blocked" scope=state
+/oma-workspace set .
+/oma-workspace audit
+/oma-workspace add ../feature-auth oma-executor
+/oma-taskboard sync
+/oma-taskboard next
+/oma-recall "why was auth lane blocked" scope=state
 ```
 
 ## Workspace Hygiene and Hook Symmetry
 
 Use these controls when long sessions start drifting because lane ownership, delegated execution, or hook continuation behavior is no longer obvious.
 
-- `/oma:workspace audit` surfaces dirty shared worktrees, untrusted review paths, and handoff-ready vs handoff-blocked lanes.
-- `/oma:hooks` and `/oma:hooks-validate` now model paired agent lifecycle outcomes (`completed`, `blocked`, `stopped`) so blocked continuations re-enter the safety lane once before downstream hooks resume.
+- `/oma-workspace audit` surfaces dirty shared worktrees, untrusted review paths, and handoff-ready vs handoff-blocked lanes.
+- `/oma-hooks` and `/oma-hooks-validate` now model paired agent lifecycle outcomes (`completed`, `blocked`, `stopped`) so blocked continuations re-enter the safety lane once before downstream hooks resume.
 - `team-exec`, `team`, `team-verify`, `stop`, and `cancel` keep delegated lane/subagent context compact and explicit, expanding details only when execution stops early or hits a blocker.
 
 ## Notification Routing
@@ -195,41 +212,45 @@ Use `notify` when a long-running OmA session needs explicit signals for approval
   - `webhook` (external bridge)
 - Safety boundary:
   - OmA manages event routing, templates, and persisted policy
-  - actual delivery must be implemented by Gemini host hooks, shell adapters, or project-specific webhook bridges
+  - actual delivery must be implemented by Antigravity host hooks, shell adapters, or project-specific webhook bridges
   - delegated worker sessions keep external dispatch disabled unless the user explicitly opts in
 
 Example flow:
 
 ```text
-/oma:notify profile watchdog
+/oma-notify profile watchdog
 -> enables: approval-needed, verify-failed, blocker-raised, checkpoint-saved, idle-watchdog, session-stop
 -> suggests channels: terminal-bell + file by default
 -> persists policy: .omg/state/notify.json
 ```
 
-## Model Router (BeforeModel Hook)
+## Model Routing (retired) and the native Orchestrator
 
-OmA ships a quiet model-routing hook. The previous `AfterAgent` quota-watch usage monitor was removed in `v0.8.4` because Gemini CLI can report usage as unavailable, which created noisy low-value output.
+The `BeforeModel` router is **retired** in this build. Antigravity CLI has no `BeforeModel` event, and a hook cannot change the model a turn runs on, so a router cannot work here. Model selection belongs to the native `/model` Orchestrator row, which has its own Planner and Executor models and per-role thinking effort.
 
-- Hook entrypoint: `hooks/hooks.json` (`BeforeModel` -> `oma-model-router`)
-- Script: `hooks/scripts/before-model-banner.js`
-- Behavior: silently maps outgoing model requests to the active OmA strategy (`balanced`, `auto`, or `custom`) without printing a model banner
-- Default balanced routing: planning/review -> `pro`, execution -> `flash`, quick edits -> `flash`
-- Optional disable: `OMG_DISABLED_HOOKS=model-routing` or `OMG_MODEL_ROUTING=off`
-- Optional trace: `OMG_MODEL_ROUTING_TRACE=1` writes the latest lane/model decision to `.omg/state/model-router-last.json`
+What replaced it:
+
+- `/oma-model` is an **advisor**. It maps OmA lanes onto native settings and reports drift:
+  - planning and review_verify -> `pro` tier -> Orchestrator `Planner` on a Pro-family model
+  - execution and quick_edit -> `flash` tier -> Orchestrator `Executor` on a Flash-family model
+  - `auto` -> leave the Orchestrator row at its default
+- The `docs/state` lane contract is unchanged: `.omg/state/model.json` keeps the same schema and stores tiers, never dated IDs.
+- `OMG_MODEL_ROUTING`, `OMG_MODEL_ROUTING_TRACE`, and `.omg/state/model-router-last.json` are legacy. They are documented but have no effect.
 
 Usage/quota visibility:
 
-- OmA no longer estimates or prints token usage after each turn.
-- Use Gemini CLI native `/model` or `/stats model` for authoritative usage and quota status.
-- Legacy `.omg/state/quota-watch.json` files can be ignored; new OmA releases no longer update them.
+- OmA never estimates token usage.
+- Use `/usage`, `/model`, and `agy models` for authoritative quota and model status.
+- Legacy `.omg/state/quota-watch.json` files can be ignored.
 
-## Learn-Signal Safety Filter (AfterAgent Hook)
+## Learn-Signal Safety Filter (`PreInvocation` Hook)
 
-OmA now also ships a safety-hardened learn-signal hook so `/oma:learn` nudges appear only when a session has actionable implementation intent.
+OmA ships a safety-hardened learn-signal hook so `/oma-learn` nudges appear only when a session has actionable implementation intent.
 
-- Hook entrypoint: `hooks/hooks.json` (`AfterAgent` -> `oma-learn-signal-after-agent`)
+- Hook entrypoint: `hooks.json` (`PreInvocation` -> `oma-learn-signal`)
 - Script: `hooks/scripts/learn.js`
+- Why `PreInvocation`: it can inject a non-blocking `systemMessage`. A `Stop` hook has no non-blocking channel — its `reason` is delivered by returning `continue`, which costs an extra model turn and, on a transport error, loops. See `docs/specs/agy-findings.md`.
+- Reads the agy JSONL transcript (`transcriptPath`) and keeps working when the transcript is missing.
 - State artifact: `.omg/state/learn-watch.json` (deduped event key, prompt-once session tracking, and sanitized state)
 - Deep-interview lock source (read-only): `.omg/state/deep-interview.json`
 - Runtime controls:
@@ -248,19 +269,11 @@ Safety behavior:
 
 Disable only this hook:
 
-```json
-{
-  "hooksConfig": {
-    "disabled": ["oma-learn-signal-after-agent"]
-  }
-}
-```
-
-Example (disable the shipped AfterAgent learn hook by env):
-
 ```bash
 export OMG_DISABLED_HOOKS=learn
 ```
+
+Disable all OmA hooks by disabling the plugin (`agy plugin disable oma`), or silence this one without losing state updates with `OMG_HOOKS_QUIET=1`.
 
 
 ## Interface Map
@@ -269,67 +282,67 @@ export OMG_DISABLED_HOOKS=learn
 
 | Command | Purpose | Typical timing |
 | --- | --- | --- |
-| `/oma:status` | Summarize progress, risks, and next actions | Start/end of a work session |
-| `/oma:doctor` | Run extension/team/workspace/hook readiness diagnostics, including priority/fallback-route drift checks | Before long autonomous runs or when setup seems broken |
-| `/oma:hud` | Inspect or switch visual HUD profile (`normal`, `compact`, `hidden`) | Before long sessions or when terminal density changes |
-| `/oma:hud-on` | Quick toggle HUD to full visual mode | When returning to full status boards |
-| `/oma:hud-compact` | Quick toggle HUD to compact mode | During dense implementation loops |
-| `/oma:hud-off` | Quick toggle HUD to hidden mode (plain status sections) | When visual blocks are distracting |
-| `/oma:hooks` | Inspect/switch hook pipeline profile and trigger policy | Before autonomous loops or when hook behavior drifts |
-| `/oma:hooks-init` | Bootstrap hook config and plugin contract scaffolding | At project kickoff or first hook adoption |
-| `/oma:hooks-validate` | Validate hook ordering, lifecycle symmetry, safety, and budget constraints | Before enabling high-autonomy workflows |
-| `/oma:hooks-test` | Dry-run hook event sequence and efficiency estimates | After policy changes or repeated loop stalls |
-| `/oma:notify` | Configure notification routing for approvals, blockers, verify results, checkpoints, and idle watchdog alerts | Before unattended `autopilot`/`loop` runs or when alert noise needs tuning |
-| `/oma:intent` | Classify task intent and route to the correct stage/command | Before planning or coding when request intent is ambiguous |
-| `/oma:rules` | Activate task-conditional guardrail rule packs | Before implementation on migration/security/performance-sensitive work |
-| `/oma:memory` | Maintain MEMORY index, topic files, and path-aware rule packs | During long sessions or when decisions/rules drift |
-| `/oma:workspace` | Inspect, audit, or set primary root, worktree/path lanes, and collision boundaries | Before parallel implementation or multi-root work |
-| `/oma:taskboard` | Maintain a compact task ledger with stable IDs, `p0-p3` priority, deterministic `next`, baseline anchors, and verifier-backed completion state | After planning and throughout long exec/verify loops |
-| `/oma:recall` | Recover prior decisions/evidence with state-first search and bounded history fallback | When you need past rationale quickly without replaying full transcripts |
-| `/oma:reasoning` | Set global reasoning effort and teammate overrides (`low/medium/high/xhigh`) | Before expensive planning/review loops or when depth is role-dependent |
-| `/oma:deep-init` | Build deep project map and validation baseline for long sessions | At project kickoff or when onboarding into unfamiliar codebases |
-| `/oma:blueprint` | Define product/UI workflow decisions, interface states, content hierarchy, accessibility, and verification hooks | Before planning or coding user-facing flows |
-| `/oma:team-assemble` | Dynamically compose a role-fit team with approval gate, lane-specific reasoning map, and fallback routing hints | Before `/oma:team` on cross-domain or non-standard tasks |
-| `/oma:team` | Execute full stage pipeline (`team-assemble? -> plan -> prd -> taskboard -> exec -> verify -> fix`) | Complex feature or refactor delivery |
-| `/oma:team-plan` | Build dependency-aware execution plan | Before implementation |
-| `/oma:team-prd` | Lock measurable acceptance criteria and constraints | After planning, before coding |
-| `/oma:team-exec` | Implement one highest-priority ready slice with explicit lane/subagent handoff and single-shot fallback reroute | Main implementation loop |
-| `/oma:team-verify` | Validate acceptance criteria, regressions, and anti-slop quality gate, then emit priority-ordered fix backlog | After each execution slice |
-| `/oma:team-fix` | Patch only verified failures | When verification fails |
-| `/oma:loop` | Enforce repeated `exec -> verify -> fix` cycles until done/blocker | Mid/late delivery when unresolved findings remain |
-| `/oma:mode` | Inspect or switch operating profile (`balanced/speed/deep/autopilot/ralph/ultrawork`) | At session start or posture change |
-| `/oma:model` | Inspect or switch model-selection strategy (`balanced/auto/custom`) | When setting one default model policy (for example Gemini Auto across all tasks) |
-| `/oma:approval` | Inspect or switch approval posture (`suggest/auto/full-auto`) | Before autonomous delivery loops or policy changes |
-| `/oma:goal` | Run a goal-driven autonomous delivery loop with routine work pre-approved and runtime-boundary blockers explicit | When you want `/goal`-style hands-off delivery until verified, blocked, or max cycles |
-| `/oma:ultragoal` | Run a durable multi-goal workflow (Ultragoal) persisting checkpoints and progress in repository-native files | Decomposing large, complex requirements into sequential micro-goals that survive session restarts |
-| `/oma:autopilot` | Run iterative autonomous cycles with checkpoints | Complex autonomous delivery |
-| `/oma:ralph` | Enforce strict quality-gated orchestration | Release-critical tasks |
-| `/oma:ultrawork` | Throughput mode for batched independent tasks | Large backlogs |
-| `/oma:consensus` | Converge on one option from multiple designs | Decision-heavy moments |
-| `/oma:launch` | Initialize persistent lifecycle state for long tasks | Beginning of long sessions |
-| `/oma:checkpoint` | Save compact checkpoint and resume hint with taskboard/workspace references | Mid-session handoff |
-| `/oma:stop` | Gracefully stop autonomous mode and preserve progress | Pause/interrupt moments |
-| `/oma:cancel` | Harness-style cancel alias that stops safely and returns resume handoff | When interrupting autonomous/team flow |
-| `/oma:optimize` | Improve prompts/context for quality and token efficiency | After a noisy or expensive session |
-| `/oma:cache` | Inspect cache/context behavior and compact-state anchoring | Long-running context-heavy tasks |
+| `/oma-status` | Summarize progress, risks, and next actions | Start/end of a work session |
+| `/oma-doctor` | Run extension/team/workspace/hook readiness diagnostics, including priority/fallback-route drift checks | Before long autonomous runs or when setup seems broken |
+| `/oma-hud` | Inspect or switch visual HUD profile (`normal`, `compact`, `hidden`) | Before long sessions or when terminal density changes |
+| `/oma-hud-on` | Quick toggle HUD to full visual mode | When returning to full status boards |
+| `/oma-hud-compact` | Quick toggle HUD to compact mode | During dense implementation loops |
+| `/oma-hud-off` | Quick toggle HUD to hidden mode (plain status sections) | When visual blocks are distracting |
+| `/oma-hooks` | Inspect/switch hook pipeline profile and trigger policy | Before autonomous loops or when hook behavior drifts |
+| `/oma-hooks-init` | Bootstrap hook config and plugin contract scaffolding | At project kickoff or first hook adoption |
+| `/oma-hooks-validate` | Validate hook ordering, lifecycle symmetry, safety, and budget constraints | Before enabling high-autonomy workflows |
+| `/oma-hooks-test` | Dry-run hook event sequence and efficiency estimates | After policy changes or repeated loop stalls |
+| `/oma-notify` | Configure notification routing for approvals, blockers, verify results, checkpoints, and idle watchdog alerts | Before unattended `autopilot`/`loop` runs or when alert noise needs tuning |
+| `/oma-intent` | Classify task intent and route to the correct stage/command | Before planning or coding when request intent is ambiguous |
+| `/oma-rules` | Activate task-conditional guardrail rule packs | Before implementation on migration/security/performance-sensitive work |
+| `/oma-memory` | Maintain MEMORY index, topic files, and path-aware rule packs | During long sessions or when decisions/rules drift |
+| `/oma-workspace` | Inspect, audit, or set primary root, worktree/path lanes, and collision boundaries | Before parallel implementation or multi-root work |
+| `/oma-taskboard` | Maintain a compact task ledger with stable IDs, `p0-p3` priority, deterministic `next`, baseline anchors, and verifier-backed completion state | After planning and throughout long exec/verify loops |
+| `/oma-recall` | Recover prior decisions/evidence with state-first search and bounded history fallback | When you need past rationale quickly without replaying full transcripts |
+| `/oma-reasoning` | Set global reasoning effort and teammate overrides (`low/medium/high/xhigh`) | Before expensive planning/review loops or when depth is role-dependent |
+| `/oma-deep-init` | Build deep project map and validation baseline for long sessions | At project kickoff or when onboarding into unfamiliar codebases |
+| `/oma-blueprint` | Define product/UI workflow decisions, interface states, content hierarchy, accessibility, and verification hooks | Before planning or coding user-facing flows |
+| `/oma-team-assemble` | Dynamically compose a role-fit team with approval gate, lane-specific reasoning map, and fallback routing hints | Before `/oma-team` on cross-domain or non-standard tasks |
+| `/oma-team` | Execute full stage pipeline (`team-assemble? -> plan -> prd -> taskboard -> exec -> verify -> fix`) | Complex feature or refactor delivery |
+| `/oma-team-plan` | Build dependency-aware execution plan | Before implementation |
+| `/oma-team-prd` | Lock measurable acceptance criteria and constraints | After planning, before coding |
+| `/oma-team-exec` | Implement one highest-priority ready slice with explicit lane/subagent handoff and single-shot fallback reroute | Main implementation loop |
+| `/oma-team-verify` | Validate acceptance criteria, regressions, and anti-slop quality gate, then emit priority-ordered fix backlog | After each execution slice |
+| `/oma-team-fix` | Patch only verified failures | When verification fails |
+| `/oma-loop` | Enforce repeated `exec -> verify -> fix` cycles until done/blocker | Mid/late delivery when unresolved findings remain |
+| `/oma-mode` | Inspect or switch operating profile (`balanced/speed/deep/autopilot/ralph/ultrawork`) | At session start or posture change |
+| `/oma-model` | Map OmA lane tiers (`balanced/auto/custom`) onto the native Orchestrator settings; advisory only | When aligning OmA lanes with the `/model` Orchestrator row |
+| `/oma-approval` | Inspect or switch approval posture (`suggest/auto/full-auto`) | Before autonomous delivery loops or policy changes |
+| `/oma-goal` | Run a goal-driven autonomous delivery loop with routine work pre-approved and runtime-boundary blockers explicit | When you want `/goal`-style hands-off delivery until verified, blocked, or max cycles |
+| `/oma-ultragoal` | Run a durable multi-goal workflow (Ultragoal) persisting checkpoints and progress in repository-native files | Decomposing large, complex requirements into sequential micro-goals that survive session restarts |
+| `/oma-autopilot` | Run iterative autonomous cycles with checkpoints | Complex autonomous delivery |
+| `/oma-ralph` | Enforce strict quality-gated orchestration | Release-critical tasks |
+| `/oma-ultrawork` | Throughput mode for batched independent tasks | Large backlogs |
+| `/oma-consensus` | Converge on one option from multiple designs | Decision-heavy moments |
+| `/oma-launch` | Initialize persistent lifecycle state for long tasks | Beginning of long sessions |
+| `/oma-checkpoint` | Save compact checkpoint and resume hint with taskboard/workspace references | Mid-session handoff |
+| `/oma-stop` | Gracefully stop autonomous mode and preserve progress | Pause/interrupt moments |
+| `/oma-cancel` | Harness-style cancel alias that stops safely and returns resume handoff | When interrupting autonomous/team flow |
+| `/oma-optimize` | Improve prompts/context for quality and token efficiency | After a noisy or expensive session |
+| `/oma-cache` | Inspect cache/context behavior and compact-state anchoring | Long-running context-heavy tasks |
 
 ### Skills
 
-Retained skills are intentionally limited to a compact set so the extension loads less discovery metadata at session start (with one compatibility alias: `$oma-plan`).
+Retained skills are intentionally limited to a compact set so the plugin loads less discovery metadata at session start (with one compatibility alias: `oma-plan`). On Antigravity CLI a skill is invoked as `/oma-plan`, `/plan`, and so on. `plan` and `learn` are also native agy commands, and the native command wins when you type the bare name — use `/oma-plan` and `/oma-learn` when you mean OmA.
 
 | Skill | Focus | Output style |
 | --- | --- | --- |
-| `$plan` | Convert goals into phased plan | Milestones, risks, and acceptance criteria |
-| `$oma-plan` | Slash-friendly planning alias that avoids native `/plan` collisions | Same planning output as `$plan` |
-| `$ralplan` | Strict, stage-gated planning with rollback points | Quality-first execution map |
-| `$execute` | Implement a scoped plan slice | Change summary with validation notes |
-| `$prd` | Convert requests into measurable acceptance criteria | PRD-style scope contract |
-| `$research` | Explore options/tradeoffs | Decision-oriented comparison |
-| `$deep-dive` | Run trace-to-interview discovery before planning | Clarity score, assumption ledger, and launch brief |
-| `$ultragoal` | Manage durable multi-goal workflows with repo-native checkpoints | Sequential goal map with verification criteria and ledger logs |
-| `$blueprint` | Lock product/UI workflow decisions before implementation | Workflow map, interface decisions, state coverage, and verification hooks |
-| `$context-optimize` | Improve context structure | Compression and signal-to-noise adjustments |
-| `$learn` | Extract reusable session patterns | Learned rule candidates and save recommendations |
+| `/plan` | Convert goals into phased plan | Milestones, risks, and acceptance criteria |
+| `/oma-plan` | Slash-friendly planning alias that avoids native `/plan` collisions | Same planning output as `/plan` |
+| `/ralplan` | Strict, stage-gated planning with rollback points | Quality-first execution map |
+| `/execute` | Implement a scoped plan slice | Change summary with validation notes |
+| `/prd` | Convert requests into measurable acceptance criteria | PRD-style scope contract |
+| `/research` | Explore options/tradeoffs | Decision-oriented comparison |
+| `/deep-dive` | Run trace-to-interview discovery before planning | Clarity score, assumption ledger, and launch brief |
+| `/ultragoal` | Manage durable multi-goal workflows with repo-native checkpoints | Sequential goal map with verification criteria and ledger logs |
+| `/blueprint` | Lock product/UI workflow decisions before implementation | Workflow map, interface decisions, state coverage, and verification hooks |
+| `/context-optimize` | Improve context structure | Compression and signal-to-noise adjustments |
+| `/learn` | Extract reusable session patterns | Learned rule candidates and save recommendations |
 
 ### Sub-agents
 
@@ -355,7 +368,7 @@ Retained skills are intentionally limited to a compact set so the extension load
 | --- | --- | --- |
 | 1 | System / runtime constraints | Keep behavior aligned with platform guarantees |
 | 2 | Project standards | Preserve team conventions and architecture intent |
-| 3 | Thin `GEMINI.md`, `MEMORY.md`, and shared context | Maintain stable long-session memory without carrying heavy procedure every turn |
+| 3 | Thin `rules/oma-core.md`, `MEMORY.md`, and shared context | Maintain stable long-session memory without carrying heavy procedure every turn |
 | 4 | Active task brief + workspace/taskboard state | Keep current objective, active lanes, and acceptance criteria visible |
 | 5 | Latest execution traces | Feed immediate iteration and review loops without replaying full raw history |
 
@@ -363,27 +376,31 @@ Retained skills are intentionally limited to a compact set so the extension load
 
 ```text
 oh-my-antigravity/
-|- GEMINI.md
-|- gemini-extension.json
+|- plugin.json                 # agy manifest
+|- hooks.json                  # agy hooks (PreInvocation)
+|- gemini-extension.json       # legacy marker
+|- rules/
+|  `- oma-core.md              # generated always-on rule
+|- protocols/
+|  `- oma/*.toml               # command prompt sources
+|- skills/
+|  |- oma-*/SKILL.md           # generated from protocols/oma
+|  `- 11 retained skills
+|- agents/                     # 14 oma-* agents
+|- hooks/scripts/learn.js
+|- context/oma-core.md          # source for rules/oma-core.md
 |- .omg/
 |  `- state/
 |     |- session-lock.json
+|     |- taskboard.md
+|     |- workspace.json
+|     |- workflow.md
+|     |- checkpoint.md
 |     `- interviews/
-|     |  |- active.json
-|     |  `- [slug]/
-|     |     |- context.json
-|     |     `- prd.md
-|     `- sessions/
-|        `- [session-slug]/
-|           |- workspace.json
-|           |- taskboard.md
-|           |- workflow.md
-|           `- checkpoint.md
-|- agents/
-|- commands/
-|  `- omg/
-|- skills/
-|- context/
+|        |- active.json
+|        `- [slug]/
+|           |- context.json
+|           `- prd.md
 |- docs/
 `- LICENSE
 ```
@@ -392,38 +409,111 @@ oh-my-antigravity/
 
 | Symptom | Likely cause | Action |
 | --- | --- | --- |
-| `settings.filter is not a function` during install | Stale Gemini CLI runtime or stale cached extension metadata | Update Gemini CLI, uninstall extension, then reinstall from repository URL |
-| `/oma:*` command not found | Extension not loaded in current session | Run `gemini extensions list`, then restart Gemini CLI session |
-| Slash command or skill list looks stale after runtime/extension refresh | Interactive registry was not refreshed after update | Run `/skills reload` on newer Gemini CLI builds, or restart the session if the runtime is still on older stable |
-| `/plan` opens native plan mode when you wanted OmA planning skill | Name collision between built-in `/plan` and skill-slash invocation | Use `/oma-plan` (or `$oma-plan`) for the OmA planning skill, or use `/oma:team-assemble` or `/oma:team-plan` for staged workflow planning |
-| You want one global model or Gemini Auto but OmA still behaves like an older pinned model policy | Older installs or stale extension metadata may still carry older model guidance or cached command metadata | Update/reinstall OmA, then set `/oma:model balanced` for explicit preview routing or `/oma:model auto` for runtime auto selection |
-| Skill does not trigger | Only the retained deep-work skills are still shipped, or extension metadata is stale | Recheck the retained skill list in the README and reload the extension/session |
-| Windows skill linking or extension reload behaves differently across machines | Different Gemini CLI builds handle skill links differently | Prefer stable `v0.42.0+`; if you track preview/nightly, verify skill-link behavior separately before publishing docs or support guidance |
+| `agy plugin validate` reports a skill error | Invalid or non-YAML frontmatter, or a duplicate skill name | Run `npm run test:skills` and `npm run build:skills`, then validate again |
+| `/oma-*` skill not found | Plugin not loaded, disabled, or still the imported Gemini copy | Run `agy plugin list`, then `agy plugin enable oma` if needed and restart the session |
+| Skill or slash-command list looks stale after an update | The in-session registry was not refreshed | Run `/skills reload`, or restart the session |
+| `/plan` or `/learn` runs the native command instead of OmA's skill | Native slash commands win over skill names | Use `/oma-plan` and `/oma-learn`; the native commands are unaffected |
+| Model behavior ignores OmA lane intent | Model selection is native, and `/oma-model` is advisory only | Set the Orchestrator Planner/Executor in `/model`, then run `/oma-model` to compare tiers |
+| A retained skill does not trigger | Skill metadata drifted, or the plugin copy is stale | Run `npm run test:skills`, then `agy plugin validate . --strict` and reinstall |
+| A hook never fires | `hooks.json` is not at the plugin root, or the event name is wrong | Keep hooks in the root `hooks.json`; `hooks/hooks.json` is ignored. Run `/oma-hooks-validate` |
+| Learn nudges never appear | `OMG_HOOK_PROFILE=minimal`, `OMG_DISABLED_HOOKS=learn`, `OMG_HOOKS_QUIET=1`, a short session, or an active deep-interview lock | Check those env vars and `.omg/state/learn-watch.json` (`last_reason`) |
 | Team assembly keeps proposing but does not execute | Approval token missing in request | Reply with explicit approval (`yes`, `approve`, `go`, or `run`) |
-| Parallel execution keeps colliding or re-planning the same files | Workspace lanes are not explicit | Run `/oma:workspace status` or set lane/path ownership with `/oma:workspace` |
-| `taskboard next` keeps jumping between tasks unpredictably | Missing priority values or unstable queue ordering | Run `/oma:taskboard sync` (fills default `p2`), then `/oma:taskboard rebalance` |
-| Review or automation is about to run on a dirty/untrusted lane | Shared worktree hygiene is unclear | Run `/oma:workspace audit`, isolate the lane if needed, and only then continue verify/review steps |
-| Execution slice looks correct but the lane is on the wrong branch/HEAD | Baseline anchor drifted since planning or handoff | Re-run `/oma:workspace audit`, confirm the intended baseline, then realign the lane or refresh `/oma:team-plan` before continuing |
-| Done status keeps drifting after long loops | No compact task source of truth or missing verifier signoff | Run `/oma:taskboard sync`, then rerun `/oma:team-verify` to close remaining IDs |
-| You cannot remember why a decision was made earlier | Prior rationale is buried in long session history | Run `/oma:recall "<keyword>" scope=state` first, then widen to `scope=recent` only if needed |
-| Hooks seem to miss terminal events or fire twice after continuation | Hook lifecycle symmetry is not explicit | Run `/oma:hooks-validate`, then fix lifecycle policy before re-enabling autonomous loops |
-| Usage hook or learn hook appears to fire twice | OmA hook registration may be duplicated across extension-managed and manual hook paths | Run `/oma:hooks status` and `/oma:hooks-validate`, then keep one authoritative OmA hook registration path per event |
+| Parallel execution keeps colliding or re-planning the same files | Workspace lanes are not explicit | Run `/oma-workspace status` or set lane/path ownership with `/oma-workspace` |
+| `taskboard next` keeps jumping between tasks unpredictably | Missing priority values or unstable queue ordering | Run `/oma-taskboard sync` (fills default `p2`), then `/oma-taskboard rebalance` |
+| Review or automation is about to run on a dirty/untrusted lane | Shared worktree hygiene is unclear | Run `/oma-workspace audit`, isolate the lane if needed, and only then continue verify/review steps |
+| Execution slice looks correct but the lane is on the wrong branch/HEAD | Baseline anchor drifted since planning or handoff | Re-run `/oma-workspace audit`, confirm the intended baseline, then realign the lane or refresh `/oma-team-plan` before continuing |
+| Done status keeps drifting after long loops | No compact task source of truth or missing verifier signoff | Run `/oma-taskboard sync`, then rerun `/oma-team-verify` to close remaining IDs |
+| You cannot remember why a decision was made earlier | Prior rationale is buried in long session history | Run `/oma-recall "<keyword>" scope=state` first, then widen to `scope=recent` only if needed |
+| Hooks seem to miss terminal events or fire twice after continuation | Hook lifecycle symmetry is not explicit | Run `/oma-hooks-validate`, then fix lifecycle policy before re-enabling autonomous loops |
+| The learn hook appears to fire twice | OmA hook registration is duplicated between the plugin and a workspace `.agents/hooks.json` | Run `/oma-hooks` and `/oma-hooks-validate`, then keep one authoritative OmA hook registration path per event |
 | Hook output suddenly becomes quiet or a learn nudge disappears | Runtime hook controls were set for the current shell/session | Check `OMG_HOOK_PROFILE` and `OMG_DISABLED_HOOKS` before changing hook files or deleting state |
 | A retained skill stops loading or behaves inconsistently after edits | `SKILL.md` frontmatter drifted or duplicated a name | Run `npm run test:skills` and fix malformed frontmatter, duplicate names, or folder/name mismatches before publishing |
-| Output is verbose, generic, or repetitive | Reasoning/gate posture too weak for the target artifact | Raise `/oma:reasoning` effort (optionally teammate overrides) and rerun `/oma:team-verify` |
-| Existing launch scripts use `--allowed-tools` | Flag deprecated in newer Gemini CLI | Replace with policy profiles via `--policy` and re-run |
-| Autonomous flow confirms too often (or too little) | Approval posture not aligned to task risk | Run `/oma:approval suggest|auto|full-auto` and recheck guardrails |
-| Setup health is unclear before long run | State/config drift accumulated | Run `/oma:doctor` (or `/oma:doctor team`) and apply remediation list |
+| Output is verbose, generic, or repetitive | Reasoning/gate posture too weak for the target artifact | Raise `/oma-reasoning` effort (optionally teammate overrides) and rerun `/oma-team-verify` |
+| `agy plugin validate --strict` fails on a warning | Marketplace metadata or a stray legacy path | Run `npm run test:package` and fix the reported field or path |
+| Autonomous flow confirms too often (or too little) | Approval posture not aligned to task risk | Run `/oma-approval suggest|auto|full-auto` and recheck guardrails |
+| Setup health is unclear before long run | State/config drift accumulated | Run `/oma-doctor` (or `/oma-doctor team`) and apply remediation list |
 
 ## Migration Notes
 
-| Legacy flow | Extension-first flow |
-| --- | --- |
-| Global package install + `omg setup` copy process | `gemini extensions install ...` |
-| Runtime wired mainly through CLI scripts | Runtime wired through extension manifest primitives |
-| Manual onboarding scripts | Native extension loading by Gemini CLI |
+Nothing is dropped: all 45 commands keep their behavior and gain a hyphenated skill name, and all 11 retained skills keep their names. The only intentional rename is `/oma:<name>` -> `/oma-<name>`, because agy skills are invoked with a slash and colons in skill names are risky.
 
-Extension behavior is manifest-driven through Gemini CLI extension primitives.
+State and environment contracts did not change: `.omg/state/` keeps the same files and schemas, and `OMG_DISABLED_HOOKS`, `OMG_HOOKS_QUIET`, `OMG_HOOK_PROFILE`, `OMG_STATE_ROOT`, and `OMG_MODEL_ROUTING*` keep their meanings.
+
+### Command migration
+
+| Old (Gemini CLI) | New (Antigravity CLI) | Purpose |
+| --- | --- | --- |
+| `/oma:approval` | `/oma-approval` | Inspect or set OmA approval posture (suggest, auto, full-auto) and map it onto native Antigravity CLI modes. |
+| `/oma:autopilot` | `/oma-autopilot` | Run autonomous staged execution loops until acceptance passes or a blocker is reached. |
+| `/oma:blueprint` | `/oma-blueprint` | Define a product/UI blueprint with durable decisions, interaction states, constraints, and verification hooks. |
+| `/oma:cache` | `/oma-cache` | Audit prompt-cache stability and recommend fixes. |
+| `/oma:cancel` | `/oma-cancel` | Alias to stop autonomous workflow safely and produce a resume-ready handoff. |
+| `/oma:checkpoint` | `/oma-checkpoint` | Create a compact checkpoint snapshot for long-running OmA sessions. |
+| `/oma:consensus` | `/oma-consensus` | Generate and converge on the best option through structured multi-agent comparison. |
+| `/oma:deep-init` | `/oma-deep-init` | Run deep repository initialization to create durable project-map context for long sessions. |
+| `/oma:doctor` | `/oma-doctor` | Run OmA diagnostics for extension readiness, workflow state integrity, and multi-agent safety. |
+| `/oma:goal` | `/oma-goal` | Run a goal-driven autonomous delivery loop until acceptance passes or a blocker is explicit. |
+| `/oma:hooks-init` | `/oma-hooks-init` | Bootstrap OmA hook scaffolding and default event policy files. |
+| `/oma:hooks-test` | `/oma-hooks-test` | Dry-run OmA hook pipeline against simulated event sequences and report efficiency. |
+| `/oma:hooks-validate` | `/oma-hooks-validate` | Validate OmA hook trigger graph, ordering, and safety constraints. |
+| `/oma:hooks` | `/oma-hooks` | Inspect or configure OmA hook pipeline profiles, triggers, and safety policy. |
+| `/oma:hud-compact` | `/oma-hud-compact` | Quick toggle: set OmA HUD visibility profile to compact. |
+| `/oma:hud-off` | `/oma-hud-off` | Quick toggle: set OmA HUD visibility profile to hidden. |
+| `/oma:hud-on` | `/oma-hud-on` | Quick toggle: set OmA HUD visibility profile to normal. |
+| `/oma:hud` | `/oma-hud` | Inspect or switch OmA HUD visibility profile (normal, compact, hidden) for visual status rendering. |
+| `/oma:intent` | `/oma-intent` | Run a task intent gate to classify the request and route to the right OmA stage/command. |
+| `/oma:interview` | `/oma-interview` | Run a Socratic Interview loop to clarify requirements, or manage interview sessions. |
+| `/oma:launch` | `/oma-launch` | Initialize a persistent OmA workflow lifecycle and start staged execution. |
+| `/oma:learn` | `/oma-learn` | Manually trigger session evaluation and pattern extraction. |
+| `/oma:loop` | `/oma-loop` | Enforce execution/verify/fix loops until acceptance criteria pass or blockers are explicit. |
+| `/oma:memory` | `/oma-memory` | Manage project memory with MEMORY.md index + modular rule packs. |
+| `/oma:mode` | `/oma-mode` | Inspect or set OmA operating mode/profile (balanced, speed, deep, autopilot, ralph, ultrawork). |
+| `/oma:model` | `/oma-model` | Advise on OmA lane tiers and map them to native Antigravity CLI model settings. |
+| `/oma:notify` | `/oma-notify` | Inspect or configure OmA notification routing for approval gates, verification outcomes, blockers, and long-running sessions. |
+| `/oma:optimize` | `/oma-optimize` | Perform context and prompt-cache optimization review for the current task. |
+| `/oma:ralph` | `/oma-ralph` | Run strict quality-gated orchestration (Ralph mode) with mandatory verification gates. |
+| `/oma:reasoning` | `/oma-reasoning` | Inspect or set OmA reasoning effort profile (global + per-teammate overrides) for depth/cost control. |
+| `/oma:recall` | `/oma-recall` | Recall prior decisions and evidence with state-first search and bounded history fallback. |
+| `/oma:rules` | `/oma-rules` | Apply conditional OmA rule packs based on task and context triggers. |
+| `/oma:status` | `/oma-status` | Summarize repository progress with HUD-style visual status, pipeline stage, risks, and next actions. |
+| `/oma:stop` | `/oma-stop` | Gracefully stop active autonomous workflow and produce resume-ready handoff. |
+| `/oma:taskboard` | `/oma-taskboard` | Inspect or update a compact task board with stable task IDs, priorities, owners, and verifier-backed completion. |
+| `/oma:team-assemble` | `/oma-team-assemble` | Stage 0/5: Dynamically assemble a task-fit agent team with approval gating and model-aware role assignment. |
+| `/oma:team-exec` | `/oma-team-exec` | Stage 3/5: Implement approved plan slices with controlled scope and validation notes. |
+| `/oma:team-fix` | `/oma-team-fix` | Stage 5/5: Fix only verified issues, then prepare the next verification pass. |
+| `/oma:team-plan` | `/oma-team-plan` | Stage 1/5: Build a staged engineering plan with dependencies and verification checkpoints. |
+| `/oma:team-prd` | `/oma-team-prd` | Stage 2/5: Lock scope with PRD-quality acceptance criteria and delivery constraints. |
+| `/oma:team-verify` | `/oma-team-verify` | Stage 4/5: Verify implementation against acceptance criteria and regression risks. |
+| `/oma:team` | `/oma-team` | Run OmA's full team lifecycle with optional dynamic team assembly and verify/fix loops. |
+| `/oma:ultragoal` | `/oma-ultragoal` | Run a durable multi-goal workflow (Ultragoal) to break large tasks into sequential, checkpointed goals. |
+| `/oma:ultrawork` | `/oma-ultrawork` | Run high-throughput batch delivery mode for many independent tasks with periodic quality gates. |
+| `/oma:workspace` | `/oma-workspace` | Inspect or set the active workspace/worktree map for OmA execution lanes. |
+
+### Retained skill invocation
+
+| Old sigil | agy invocation | Note |
+| --- | --- | --- |
+| `$plan` | `/plan` | retained skill |
+| `$oma-plan` | `/oma-plan` | retained skill |
+| `$execute` | `/execute` | retained skill |
+| `$prd` | `/prd` | retained skill |
+| `$ralplan` | `/ralplan` | retained skill |
+| `$research` | `/research` | retained skill |
+| `$deep-dive` | `/deep-dive` | retained skill |
+| `$blueprint` | `/blueprint` | retained skill |
+| `$context-optimize` | `/context-optimize` | retained skill |
+| `$learn` | `/learn` | retained skill |
+| `$ultragoal` | `/ultragoal` | retained skill |
+
+Two retained names also exist as native agy commands: `/plan` and `/learn`. The native command wins when typed bare, so use `/oma-plan` and `/oma-learn` for OmA behavior. Both skills remain loadable by name.
+
+### Legacy Gemini CLI flow
+
+| Legacy flow | Replacement |
+| --- | --- |
+| `gemini extensions install ...` | `agy plugin install <path>`; the extension manifest stays as a legacy marker |
+| `hooks/hooks.json` with `BeforeModel` / `AfterAgent` | root `hooks.json` with `PreInvocation` (see the learn-signal section) |
+| `/oma:<name>` commands | `/oma-<name>` skills |
 
 ## Inspiration
 
@@ -441,13 +531,15 @@ Extension behavior is manifest-driven through Gemini CLI extension primitives.
 - [Agent Team Assembly Guide](docs/guide/agent-team-assembly.md)
 - [Memory Management Guide](docs/guide/memory-management.md)
 - [Hook Engineering Guide](docs/guide/hook-engineering.md)
+- [Running OmA headlessly](docs/guide/headless.md)
+- [agy Phase 0 findings](docs/specs/agy-findings.md)
 - [History](docs/history.md)
 
 ## Contributing
 
 If OmA helps your workflow, there are a few high-leverage ways to contribute:
 
-- Star the repository with a ⭐ to help more Gemini CLI users discover it.
+- Star the repository with a ⭐ to help more Antigravity CLI users discover it.
 - Open an issue for bugs, compatibility drift, unclear docs, or workflow friction.
 - Send a pull request for command/docs improvements, guardrail tuning, or new extension-native workflow ideas.
 

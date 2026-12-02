@@ -1,6 +1,6 @@
 # Hook Engineering Guide
 
-OmA provides an extension-native hook layer for deterministic orchestration and safer autonomy loops.
+OmA provides a plugin-native hook layer for deterministic orchestration and safer autonomy loops.
 
 ## Why This Layer Exists
 
@@ -8,39 +8,59 @@ OmA provides an extension-native hook layer for deterministic orchestration and 
 - Detect stall/drift signals earlier
 - Apply guardrails without inflating the base prompt every turn
 
+## Where Hooks Live
+
+A plugin's hooks load from **`hooks.json` at the plugin root**. `hooks/hooks.json` is never read. Each top-level key is a hook name; its value maps event names to handlers:
+
+```json
+{
+  "oma-learn-signal": {
+    "PreInvocation": [
+      { "type": "command", "command": "node ./hooks/scripts/learn.js", "timeout": 10 }
+    ]
+  }
+}
+```
+
+Handlers run in the plugin folder, so reference bundled scripts with a relative path. `PLUGIN_ROOT` and `PLUGIN_DATA` exist as environment variables, but `${PLUGIN_ROOT}` must not be used inside `command` — the validator warns, and older CLI versions do not set it.
+
 ## Native Events
 
-Hooks can be attached to these core extension-level events:
+| Event | When it fires | Shape | Matcher |
+| --- | --- | --- | --- |
+| `SessionStart` | Once when a new session starts | flat list | ignored |
+| `PreInvocation` | Before the model is called | flat list | ignored |
+| `PostInvocation` | After tool calls finish | flat list | ignored |
+| `PreToolUse` | Before a tool step executes | matcher group | tool name |
+| `PostToolUse` | After a tool step completes | matcher group | tool name |
+| `Stop` | When the execution loop terminates | flat list | ignored |
 
-- `SessionStart`: Session initialization.
-- `SessionEnd`: Session finalization.
-- `BeforeAgent`: Before an agent turn begins.
-- `AfterAgent`: After an agent turn completes (success, failure, or block).
-- `BeforeModel`: Before a model request is sent.
-- `AfterModel`: After a model response is received.
-- `BeforeToolSelection`: Before the model decides which tool to call.
-- `BeforeTool`: Before a specific tool is executed.
-- `AfterTool`: After a tool execution returns.
-- `PreCompress`: Before context window compaction/summarization.
-- `Notification`: When a system or agent notification is issued.
+There is no `BeforeModel` or `AfterAgent` event. A hook cannot change which model a turn uses, which is why OmA's old model router is retired.
+
+## Contracts That Matter
+
+- **`PreInvocation`** can inject `{"injectSteps":[{"systemMessage":{"systemMessage":"…"}}]}` — user-visible, non-blocking. OmA's learn signal uses this.
+- **`PreToolUse`** must return an explicit `{"decision":"allow"}`. An empty `{}` **denies** the tool. OmA ships no `PreToolUse` hook; if you add one, test both paths.
+- **`Stop`** returns `{"decision":"continue","reason":"…"}` to block the stop. That costs a full extra model turn, and on a transport error it can loop. Guard on `continuationActive` **and** `executionNum`; `continuationActive` alone was observed staying `false` across forced continuations. Never use `Stop` for a cosmetic nudge.
+- A hook that throws must still print a valid JSON object for its event; OmA's scripts fail open.
 
 ## Derived Signals
 
-Derived signals are state-driven mappings that allow for higher-level orchestration:
+Derived signals are state-driven mappings over native events:
 
-- `session-start`: Triggered by `SessionStart`.
-- `stage-transition`: Triggered by `AfterAgent` (e.g., plan -> exec).
-- `blocker-raised`: Triggered by `AfterAgent` when a new blocker is identified.
-- `agent-blocked`: Triggered by `AfterAgent` when execution is paused.
-- `agent-finished-early`: Triggered by `AfterAgent` when a goal is completed before all tasks are exhausted.
-- `pre-verify`: Triggered by `BeforeTool` for critical validation.
-- `post-verify`: Triggered by `AfterTool` to confirm outcome.
-- `checkpoint-save`: Triggered by `AfterTool` when state is persisted.
-- `blocker-repeat`: Triggered by `Notification` or `AfterAgent` when the same blocker persists.
-- `loop-stall`: Triggered by `Notification` or `AfterAgent` when a loop fails to progress.
-- `risk-spike`: Triggered by `Notification` or `AfterAgent` on high failure density.
-- `context-drift`: Triggered by `PreCompress` when summary entropy is high.
-- `token-burst`: Triggered by `AfterModel` when token usage exceeds thresholds.
+- `session-start`: from `SessionStart`.
+- `stage-transition`: from `Stop`.
+- `blocker-raised`: from `Stop`.
+- `agent-blocked`: from `PostToolUse` or `Stop`.
+- `agent-finished-early`: from `Stop`.
+- `pre-verify`: from `PreToolUse`.
+- `post-verify`: from `PostToolUse`.
+- `checkpoint-save`: from `PostToolUse` when state is persisted.
+- `blocker-repeat`: from `Stop` when the same blocker persists.
+- `loop-stall`: from `Stop` when a loop fails to progress.
+- `risk-spike`: from `PreToolUse` on high failure density.
+- `context-drift`: from `PreInvocation` when context grows without progress.
+- `token-burst`: from `PreInvocation` when usage crosses a threshold.
 
 ## Deterministic Lanes
 
@@ -65,13 +85,13 @@ Recommended behavior:
 
 ## Runtime Knobs
 
-- `OMG_HOOKS_QUIET=1`: suppresses non-essential learn-signal hook status lines while keeping fail-open behavior.
+- `OMG_HOOKS_QUIET=1`: suppresses non-essential learn-signal messages while keeping state updates and fail-open behavior.
 - `OMG_STATE_ROOT=<dir>`: overrides the default `.omg/state` location for retained hook state such as `learn-watch.json`.
-- `OMG_DISABLED_HOOKS=model-routing`: disables only the quiet `BeforeModel` model router.
-- `OMG_DISABLED_HOOKS=learn`: disables only the retained learn-signal `AfterAgent` hook.
-- `GEMINI_PLANS_DIR`: when provided by Gemini CLI, can be used by hook/plan policy to reference native plan-session storage without guessing paths.
+- `OMG_HOOK_PROFILE=minimal|balanced|strict`: `minimal` suppresses learn nudges.
+- `OMG_DISABLED_HOOKS=learn`: disables only the learn-signal hook.
+- `OMG_MODEL_ROUTING`, `OMG_MODEL_ROUTING_TRACE`: legacy from the retired router; no effect.
 
-Note: OmA no longer ships the quota-watch usage monitor hook. Use Gemini CLI's native `/model` or `/stats model` output when authoritative usage or quota visibility is needed.
+Disable all OmA hooks with `agy plugin disable oma`. Use `/usage` and `agy models` for authoritative usage and model status.
 
 ## Team Safety Policy
 
@@ -83,9 +103,9 @@ In delegated/worker sub-agent turns:
 
 ## Suggested Workflow
 
-1. `/oma:hooks-init`
-2. `/oma:hooks`
-3. `/oma:hooks-validate`
-4. `/oma:hooks-test`
+1. `/oma-hooks-init`
+2. `/oma-hooks`
+3. `/oma-hooks-validate`
+4. `/oma-hooks-test`
 
-Then run `/oma:autopilot` or `/oma:loop` with validated hook policy.
+Then run `/oma-autopilot` or `/oma-loop` with validated hook policy.

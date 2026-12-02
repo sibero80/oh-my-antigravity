@@ -19,9 +19,11 @@
   "author": "Joonghyun-Lee-Frieren",
   "type": "module",
   "scripts": {
+    "test": "npm run test:version && npm run test:skills && npm run test:generated && npm run test:package",
     "test:version": "node scripts/check-version.js",
     "test:skills": "node scripts/check-skill-metadata.js",
     "test:generated": "node scripts/build-skills.mjs --check",
+    "test:package": "node scripts/check-package.js",
     "build:skills": "node scripts/build-skills.mjs",
     "sync:version": "node scripts/sync-version.js"
   },

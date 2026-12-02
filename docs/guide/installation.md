@@ -1,115 +1,134 @@
-# oh-my-antigravity Extension Installation Guide
+# oh-my-antigravity Installation Guide (Antigravity CLI)
 
-This guide follows the official Gemini CLI Extensions workflow.
+This fork continues the upstream 0.9.2 line as a native Antigravity CLI (`agy`)
+plugin. Upstream has since diverged to v1.x with a different design, so install
+this fork's `agy-native` branch rather than a bare repository URL.
 
 ## Prerequisites
 
-1. Gemini CLI installed (recommended `v0.38.0+`)
-2. Gemini authentication completed
-3. Local clone of this repository
+- Antigravity CLI `1.5.21` or newer (`agy --version`)
+- Git
+- Node.js 20+ only if you want to run the repository checks (`npm test`)
 
-Check quickly:
+## Step 1: Clone the branch
 
 ```bash
-gemini --version
+git clone --branch agy-native https://github.com/sibero80/oh-my-antigravity.git
 ```
 
-Compatibility note:
-
-- If your existing scripts still use `--allowed-tools`, migrate to `--policy` profiles.
-- OmA does not require preview-channel-only manifest features to run.
-- OmA keeps `general.previewFeatures=true` for preview-backed runtime features, while balanced model routing uses explicit preview model IDs by default.
-
-## Step 1: Clone Repository
+## Step 2: Install as an agy plugin
 
 ```bash
-git clone https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity.git
+agy plugin install ./oh-my-antigravity
+```
+
+If the branch is on a remote you control, a tree URL works too:
+
+```bash
+agy plugin install https://github.com/<owner>/oh-my-antigravity/tree/agy-native
+```
+
+Remove a previously imported Gemini CLI copy first, so skills and agents do not
+load twice:
+
+```bash
+agy plugin uninstall oh-my-antigravity
+```
+
+## Step 3: Verify what loaded
+
+```bash
+agy plugin list
+agy plugin validate ./oh-my-antigravity --strict
+```
+
+Expected component counts:
+
+| Component | Count |
+| --- | --- |
+| Skills | 56 (45 migrated commands + 11 retained skills) |
+| Agents | 14 |
+| Hooks | 1 (`oma-learn-signal` on `PreInvocation`) |
+| Rules | 1 (`rules/oma-core.md`) |
+| MCP servers | 0 |
+
+`agy plugin validate --strict` must report 0 errors and 0 warnings.
+
+## Step 4: Smoke test
+
+Start a session in any repository and run:
+
+```text
+/oma-status
+```
+
+Then try a staged workflow:
+
+```text
+/oma-team-assemble "Add a health endpoint and verify it with tests"
+```
+
+Team assembly stops at its approval gate before autonomous execution.
+
+## Step 5: Optional hook controls
+
+The learn signal is the only shipped hook. It is fail-open and can be tuned
+without editing files:
+
+```bash
+export OMG_DISABLED_HOOKS=learn   # disable only this hook
+export OMG_HOOKS_QUIET=1          # keep state updates, stay silent
+export OMG_HOOK_PROFILE=minimal   # suppress nudges
+export OMG_STATE_ROOT=...         # relocate learn-watch.json
+```
+
+Disable all OmA hooks with `agy plugin disable oma`.
+
+## Upgrading
+
+```bash
 cd oh-my-antigravity
+git pull --ff-only
+agy plugin install .
 ```
 
-## Step 2: Install as Gemini Extension
+Check `agy plugin list` afterwards; the old and new copies must not both be
+enabled.
 
-Run from your terminal (non-interactive mode):
+## Uninstalling
 
 ```bash
-gemini extensions install https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity
+agy plugin disable oma
+agy plugin uninstall oma
 ```
 
-## Step 3: Verify Extension Loaded
+Project state under `.omg/` is yours; the uninstall never touches it.
 
-Inside Gemini interactive mode:
+## Legacy: Gemini CLI
 
-```text
-/extensions list
-```
-
-Or from terminal:
+`gemini-extension.json` is kept as a legacy marker. Gemini CLI users can still
+install the extension:
 
 ```bash
-gemini extensions list
+gemini extensions install https://github.com/sibero80/oh-my-antigravity
 ```
 
-You should see `oh-my-antigravity` in the extension list.
+What changed for Gemini CLI:
 
-## Step 3.5: Preview Features
+- `/oma:<name>` commands are now `/oma-<name>` skills (see the migration table
+  in the README).
+- Hooks are agy hooks (`hooks.json` at the plugin root, `PreInvocation`). Gemini
+  CLI's `BeforeModel` and `AfterAgent` hooks are retired.
+- The always-on context is `rules/oma-core.md` (referenced by
+  `gemini-extension.json` as `contextFileName`).
 
-OmA defaults to explicit preview model IDs for balanced routing and keeps Gemini CLI preview features enabled for runtime features that still depend on the flag:
+## Troubleshooting
 
-```json
-{
-  "general": {
-    "previewFeatures": true
-  }
-}
-```
-
-Set this in `~/.gemini/settings.json` or your workspace `.gemini/settings.json`. This repository now ships the workspace setting enabled by default.
-
-## Step 4: Verify Core Features
-
-Run one command and one skill:
-
-```text
-/oma:status
-```
-
-```text
-$plan "Plan a small refactor in this repository"
-```
-
-Optional hook-layer smoke test:
-
-```text
-/oma:hooks
-/oma:hooks-validate
-```
-
-If agent delegation is needed:
-
-```text
-/oma:team "Implement a small feature with planning and review"
-```
-
-If dynamic team composition is needed before execution:
-
-```text
-/oma:team-assemble "Analyze competitors and draft a decision report"
-```
-
-## Note
-
-No extension-level setting override is required for installation.
-
-## Upgrade
-
-1. Pull latest repository changes.
-2. Restart Gemini CLI.
-3. Re-run `gemini extensions list` to confirm latest metadata is loaded.
-
-## Uninstall
-
-From terminal:
-
-```bash
-gemini extensions uninstall oh-my-antigravity
-```
+- Plugin missing from `agy plugin list`: reinstall from the local path and check
+  `agy plugin validate`.
+- A skill does not load: run `npm run test:skills` and
+  `agy plugin validate . --strict`; the usual cause is non-YAML frontmatter or a
+  duplicate skill name.
+- A hook does not fire: keep it in the root `hooks.json`; `hooks/hooks.json` is
+  never read.
+- Details on the packaging decisions: [agy Phase 0 findings](../specs/agy-findings.md).
