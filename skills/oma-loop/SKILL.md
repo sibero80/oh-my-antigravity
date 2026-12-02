@@ -21,8 +21,9 @@ Protocol:
    - hard blocker exists (blocked),
    - max cycles reached (escalate).
 7. Default max cycles: 3 for one invocation unless user overrides.
-8. Read `.omg/state/session-lock.json` before mutating shared workflow state.
-9. If filesystem tools are available:
+8. Respect the native Stop guard: when a Stop hook already forced another cycle this turn (`continuationActive` or `executionNum` > 0), continue that cycle instead of starting a duplicate; when the host ended the turn, report the next cycle command instead of claiming it ran.
+9. Read `.omg/state/session-lock.json` before mutating shared workflow state.
+10. If filesystem tools are available:
    - if the current orchestration session owns the lock, update `.omg/state/workflow.md`, `.omg/state/taskboard.md`, and `.omg/state/checkpoint.md`
    - otherwise write session-local drafts under `.omg/state/sessions/[session-slug]/` and report the ownership conflict
 

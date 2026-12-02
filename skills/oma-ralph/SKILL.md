@@ -16,6 +16,7 @@ Ralph protocol:
 3. If verify fails, run `team-fix` then return to `team-verify`.
 4. Do not claim completion without pass evidence for all acceptance criteria.
 5. Escalate unresolved blockers explicitly.
+6. Respect the native Stop guard: never fight a host Stop decision. If a Stop hook forced continuation (`continuationActive` or `executionNum` > 0), continue the same gate; if the turn ended, report gate status and the next command.
 
 Mode posture:
 - Planning/review depth first.

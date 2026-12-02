@@ -23,7 +23,8 @@ Goal protocol:
 4. Repeat `team-exec -> team-verify -> team-fix` until acceptance criteria pass, all tracked tasks are verified, a hard blocker is explicit, or max cycles are reached.
 5. Default max cycles: 5 unless the user explicitly requested another limit.
 6. Stop and report a blocker instead of continuing when an action is destructive, credential-sensitive, production-impacting, permission-denied, or requires Antigravity CLI runtime approval that is not available.
-7. Do not claim completion without verification evidence for each acceptance criterion.
+7. Respect the native Stop guard: continue the current cycle when a Stop hook forced continuation (`continuationActive` or `executionNum` > 0), and never re-open a turn the host ended.
+8. Do not claim completion without verification evidence for each acceptance criterion.
 
 State handling:
 - Read `.omg/state/session-lock.json` before mutating shared workflow state.

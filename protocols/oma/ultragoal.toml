@@ -22,6 +22,7 @@ Ultragoal protocol:
    - Only the active micro-goal (status: `in-progress`) can be mutated (e.g. marked as `completed` with evidence, `blocked`, or `failed`).
    - If the active goal is blocked or failed, the entire ultragoal workflow is halted. Do not proceed to subsequent goals until the current one is resolved/completed.
    - When a goal completes, append a transition entry with verification evidence to `.omg/ultragoal/ledger.jsonl`, update `.omg/ultragoal/goals.json`, and mark the next goal as `in-progress`.
+4. Respect the native Stop guard: if the host ended the turn, stop at the checkpoint and present the next `/oma-goal` command; never claim the next micro-goal ran.
 
 Output format:
 ## Ultragoal Status
