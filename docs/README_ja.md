@@ -1,6 +1,6 @@
 # oh-my-antigravity (OmA)
 
-[![Version](https://img.shields.io/badge/version-0.9.2--agy.1-0d8a83)](https://github.com/sibero80/oh-my-antigravity/releases/tag/v0.9.2-agy.1)
+[![Version](https://img.shields.io/badge/version-0.9.2--agy.2-0d8a83)](https://github.com/sibero80/oh-my-antigravity/releases/tag/v0.9.2-agy.2)
 [![Checks](https://img.shields.io/github/actions/workflow/status/sibero80/oh-my-antigravity/version-check.yml?branch=agy-native&label=checks)](https://github.com/sibero80/oh-my-antigravity/actions/workflows/version-check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../LICENSE)
 
@@ -31,7 +31,7 @@ agy plugin install https://github.com/sibero80/oh-my-antigravity/tree/agy-native
 
 ```bash
 agy plugin list
-# - oma (enabled, 0.9.2-agy.1)
+# - oma (enabled, 0.9.2-agy.2)
 #     Components: 56 skills, 14 agents, 1 rule, 1 hook
 ```
 
@@ -56,7 +56,7 @@ agy plugin uninstall oh-my-antigravity
 
 更新はインストールコマンドの再実行です。`agy plugin list` に `oma` エントリが 1 つだけ表示されるはずです。無効化・削除は `agy plugin disable oma` / `agy plugin uninstall oma` で行います。
 
-## 0.9.2-agy.1 の新着
+## 0.9.2-agy.2 の新着
 
 - **agy ネイティブプラグイン**: ルートの `plugin.json` と `hooks.json` により、`agy plugin install` が OmA を一級プラグインとして読み込みます (56 skills、14 agents、1 hook、1 rule)。
 - **コマンドは skills**: `/oma:x` はすべて `/oma-x` になり、`protocols/oma/*.toml` から `npm run build:skills` で生成されます。失われる機能はありません。

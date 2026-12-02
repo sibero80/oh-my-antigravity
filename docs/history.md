@@ -2,6 +2,22 @@
 
 All notable changes to oh-my-antigravity are documented here.
 
+## 0.9.2-agy.2 - Phase 2 review and localized docs (2026-12-02)
+
+No workflow, state, or naming contract changed in this release; it aligns the shipped guidance with the agy 1.5.21 surface and repairs the translated docs.
+
+### Changed
+
+- Skills, hooks, and delegation guidance re-checked against the current Antigravity docs (`docs/specs/agy-phase2-review.md`): `max` effort and per-model availability, the Orchestrator effort exception, Planner/Executor role wording instead of Pro/Flash-family model names, `/run-workflow` for researcher fan-out, the native `research` subagent, and `/boost`, `/grill-me`, `/learn`, `/usage`, `/statusline` boundaries.
+- `hooks.toml` and the hook guide now carry the full `PreToolUse` decision set, `overwrite`/`permissionOverrides`, `overwriteResult`, `fullyIdle`, and the warning that injected steps persist in history.
+- `/oma-doctor` rewritten off the Gemini-era checks (no `GEMINI.md`, `commands/oma`, `gemini extensions`, or `OMG_MODEL_ROUTING_TRACE`); it inspects agy assets and `agy plugin` state instead.
+- The five translated READMEs were replaced with accurate summaries of this build; they still defer to the English README for the full reference tables. The Korean context-engineering guide no longer references `GEMINI.md` or `/oma:` names.
+- README interface map now lists `/oma-interview` and `oma-interview`, matching the shipped 45 commands and 14 agents.
+
+### Not adopted
+
+- Per-agent `model:` tiers, `tools:` allow-lists, `commandExecutionPolicy` changes, new hook events, and delegating the pipeline to `/teamwork`, `/boost`, or `/swarm`. Reasons are recorded in `docs/specs/agy-phase2-review.md`.
+
 ## 0.9.2-agy.1 - agy-native fork (2026-12-02)
 
 Fork of upstream `v0.9.2` that runs as a first-class Antigravity CLI (`agy`) plugin. Upstream has since diverged to v1.x with a different guarded-workflow design; this line keeps the 0.9.2 workflow contract.

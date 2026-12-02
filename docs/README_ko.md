@@ -1,6 +1,6 @@
 # oh-my-antigravity (OmA)
 
-[![Version](https://img.shields.io/badge/version-0.9.2--agy.1-0d8a83)](https://github.com/sibero80/oh-my-antigravity/releases/tag/v0.9.2-agy.1)
+[![Version](https://img.shields.io/badge/version-0.9.2--agy.2-0d8a83)](https://github.com/sibero80/oh-my-antigravity/releases/tag/v0.9.2-agy.2)
 [![Checks](https://img.shields.io/github/actions/workflow/status/sibero80/oh-my-antigravity/version-check.yml?branch=agy-native&label=checks)](https://github.com/sibero80/oh-my-antigravity/actions/workflows/version-check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../LICENSE)
 
@@ -31,7 +31,7 @@ agy plugin install https://github.com/sibero80/oh-my-antigravity/tree/agy-native
 
 ```bash
 agy plugin list
-# - oma (enabled, 0.9.2-agy.1)
+# - oma (enabled, 0.9.2-agy.2)
 #     Components: 56 skills, 14 agents, 1 rule, 1 hook
 ```
 
@@ -56,7 +56,7 @@ agy plugin uninstall oh-my-antigravity
 
 업데이트는 설치 명령을 다시 실행하면 됩니다. `agy plugin list`에 `oma` 항목이 하나만 보여야 합니다. 비활성화·제거는 `agy plugin disable oma` / `agy plugin uninstall oma`로 합니다.
 
-## 0.9.2-agy.1의 변경 사항
+## 0.9.2-agy.2의 변경 사항
 
 - **agy 네이티브 플러그인**: 루트의 `plugin.json`과 `hooks.json`으로 `agy plugin install`이 OmA를 일급 플러그인으로 로드합니다(56 skills, 14 agents, 1 hook, 1 rule).
 - **명령은 skills**: `/oma:x`는 모두 `/oma-x`가 되었고, `protocols/oma/*.toml`에서 `npm run build:skills`로 생성됩니다. 빠지는 기능은 없습니다.

@@ -1,6 +1,6 @@
 # oh-my-antigravity (OmA)
 
-[![Version](https://img.shields.io/badge/version-0.9.2--agy.1-0d8a83)](https://github.com/sibero80/oh-my-antigravity/releases/tag/v0.9.2-agy.1)
+[![Version](https://img.shields.io/badge/version-0.9.2--agy.2-0d8a83)](https://github.com/sibero80/oh-my-antigravity/releases/tag/v0.9.2-agy.2)
 [![Checks](https://img.shields.io/github/actions/workflow/status/sibero80/oh-my-antigravity/version-check.yml?branch=agy-native&label=checks)](https://github.com/sibero80/oh-my-antigravity/actions/workflows/version-check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../LICENSE)
 
@@ -31,7 +31,7 @@ Vérifiez le chargement :
 
 ```bash
 agy plugin list
-# - oma (enabled, 0.9.2-agy.1)
+# - oma (enabled, 0.9.2-agy.2)
 #     Components: 56 skills, 14 agents, 1 rule, 1 hook
 ```
 
@@ -56,7 +56,7 @@ L'assemblage d'équipe s'arrête à sa porte d'approbation avant toute exécutio
 
 Pour mettre à jour, relancez l'installation ; `agy plugin list` doit afficher une seule entrée `oma`. Désactivez ou retirez-le avec `agy plugin disable oma` / `agy plugin uninstall oma`.
 
-## Nouveautés de 0.9.2-agy.1
+## Nouveautés de 0.9.2-agy.2
 
 - **Plugin agy natif** : `plugin.json` et `hooks.json` à la racine, donc `agy plugin install` charge OmA comme plugin de première classe (56 skills, 14 agents, 1 hook, 1 règle).
 - **Les commandes sont des skills** : chaque `/oma:x` devient `/oma-x`, généré depuis `protocols/oma/*.toml` par `npm run build:skills`. Rien n'est perdu.

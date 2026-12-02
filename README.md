@@ -1,6 +1,6 @@
 # oh-my-antigravity (OmA)
 
-[![Version](https://img.shields.io/badge/version-0.9.2--agy.1-0d8a83)](https://github.com/sibero80/oh-my-antigravity/releases/tag/v0.9.2-agy.1)
+[![Version](https://img.shields.io/badge/version-0.9.2--agy.2-0d8a83)](https://github.com/sibero80/oh-my-antigravity/releases/tag/v0.9.2-agy.2)
 [![Checks](https://img.shields.io/github/actions/workflow/status/sibero80/oh-my-antigravity/version-check.yml?branch=agy-native&label=checks)](https://github.com/sibero80/oh-my-antigravity/actions/workflows/version-check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -26,7 +26,7 @@ Confirm it loaded:
 
 ```bash
 agy plugin list
-# - oma (enabled, 0.9.2-agy.1)
+# - oma (enabled, 0.9.2-agy.2)
 #     Components: 56 skills, 14 agents, 1 rule, 1 hook
 ```
 
@@ -62,15 +62,17 @@ Upgrade by re-running the install command; `agy plugin list` should show a singl
   <img src="resources/image/oma_logo_02.png" alt="OmA Logo" width="420" />
 </p>
 
-## What's New in 0.9.2-agy.1
+## What's New in 0.9.2-agy.2
 
+- **Phase 2 review (agy.2)**: skills, hooks and delegation re-checked against [current Antigravity docs](docs/specs/agy-phase2-review.md) and the 1.5.21 release notes: `max` effort plus the Orchestrator effort exception, `/run-workflow` dispatch, the native `research` subagent, and a `/oma-doctor` rewrite off the Gemini-era checks.
+- **Localized docs (agy.2)**: the five translated READMEs now describe this build instead of the old Gemini CLI extension flow, and defer to this page for the full reference tables.
 - **Native agy plugin**: root `plugin.json` and `hooks.json`, so `agy plugin install` loads OmA as a first-class plugin (56 skills, 14 agents, 1 hook, 1 rule).
 - **Commands are skills**: every `/oma:x` became `/oma-x`, generated from `protocols/oma/*.toml` by `npm run build:skills`. Nothing is dropped; see the migration table.
 - **Rules, not root context**: the always-on context is generated into `rules/oma-core.md` and loads once, inside agy's rules budget.
 - **Hooks on agy events**: the learn signal runs on `PreInvocation` with a non-blocking message. The `BeforeModel` model router is retired (Antigravity CLI has no such event); `/oma-model` is now an advisor that maps lanes onto the native Orchestrator.
 - **Tiers, not model IDs**: no dated model ID is pinned anywhere; lanes use `pro` / `flash` / `inherit`.
 - **Native mechanisms**: team lanes dispatch through async subagents, researcher fan-out uses `run_workflow`, and status points at `/agents` and `/tasks`.
-- **Version**: `0.9.2-agy.1`, based on upstream `v0.9.2`.
+- **Version**: `0.9.2-agy.2`, based on upstream `v0.9.2`.
 
 ### Legacy (Gemini CLI)
 

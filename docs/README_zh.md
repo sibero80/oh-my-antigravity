@@ -1,6 +1,6 @@
 # oh-my-antigravity (OmA)
 
-[![Version](https://img.shields.io/badge/version-0.9.2--agy.1-0d8a83)](https://github.com/sibero80/oh-my-antigravity/releases/tag/v0.9.2-agy.1)
+[![Version](https://img.shields.io/badge/version-0.9.2--agy.2-0d8a83)](https://github.com/sibero80/oh-my-antigravity/releases/tag/v0.9.2-agy.2)
 [![Checks](https://img.shields.io/github/actions/workflow/status/sibero80/oh-my-antigravity/version-check.yml?branch=agy-native&label=checks)](https://github.com/sibero80/oh-my-antigravity/actions/workflows/version-check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](../LICENSE)
 
@@ -31,7 +31,7 @@ agy plugin install https://github.com/sibero80/oh-my-antigravity/tree/agy-native
 
 ```bash
 agy plugin list
-# - oma (enabled, 0.9.2-agy.1)
+# - oma (enabled, 0.9.2-agy.2)
 #     Components: 56 skills, 14 agents, 1 rule, 1 hook
 ```
 
@@ -56,7 +56,7 @@ agy plugin uninstall oh-my-antigravity
 
 升级只需重新执行安装命令；`agy plugin list` 应只显示一个 `oma` 条目。禁用或移除用 `agy plugin disable oma` / `agy plugin uninstall oma`。
 
-## 0.9.2-agy.1 更新内容
+## 0.9.2-agy.2 更新内容
 
 - **agy 原生插件**：根目录的 `plugin.json` 与 `hooks.json`，使 `agy plugin install` 把 OmA 作为一等插件加载（56 skills、14 agents、1 hook、1 rule）。
 - **命令即 skills**：所有 `/oma:x` 变为 `/oma-x`，由 `npm run build:skills` 从 `protocols/oma/*.toml` 生成。没有丢弃任何功能。
