@@ -21,7 +21,9 @@ Protocol:
    - stable task id tie-breaker
 6. Read target files before editing and preserve existing conventions.
 7. Delegate implementation to `oma-executor` with explicit lane/subagent context.
-   - use the current Gemini CLI subagent handoff surface as a unified invocation path; do not assume legacy wrapped subagent tools are available
+   - dispatch through native Antigravity CLI subagents (async, background) and put a stable task id (the `taskboard.md` row id) in the prompt so `/agents` and `/tasks` can track the work
+   - subagents stay read-mostly: they return a handoff summary, and only the lock-owning orchestrator writes `.omg/state/taskboard.md`
+   - do not assume legacy wrapped subagent tools are available
 8. If the requested implementation agent is unavailable (for example "agent not found"), retry once with fallback routing:
    - low-risk slice -> `oma-quick`
    - architecture-sensitive or high-risk slice -> `oma-director` for reassignment before retry

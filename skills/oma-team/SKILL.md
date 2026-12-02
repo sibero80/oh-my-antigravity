@@ -18,7 +18,7 @@ Execution protocol (staged):
 5. `team-prd`: Delegate scope lock and acceptance criteria to `oma-product`.
 6. `taskboard`: Sync compact task ledger before first implementation slice (priority-aware with null-safe default `p2`).
 7. Keep lane baseline branch/HEAD anchors explicit across plan -> prd -> exec -> verify handoffs when workspace/taskboard state can carry them.
-8. `team-exec`: Delegate implementation slices to `oma-executor` with explicit lane/subagent context and terse success reporting.
+8. `team-exec`: Delegate implementation slices to `oma-executor` with explicit lane/subagent context and terse success reporting. Dispatch through native Antigravity CLI subagents (async, background) with the stable task id in the prompt; subagents return handoffs, and only the lock-owning orchestrator updates `taskboard.md`. Point the operator at `/agents` and `/tasks` for live progress.
 9. `team-verify`: Delegate validation to `oma-reviewer` and `oma-verifier` (include anti-slop quality check plus lane/handoff evidence).
 10. `team-fix`: If verification fails, delegate root-cause and patches to `oma-debugger` + `oma-executor`.
 11. Repeat steps 8-10 until acceptance criteria pass, all tracked tasks are verified, or blockers are explicit.
