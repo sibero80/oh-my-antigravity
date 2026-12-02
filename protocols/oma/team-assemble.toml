@@ -41,14 +41,18 @@ Protocol:
    - trigger conditions for verify/fix loops
    - anti-slop quality gate before final delivery
    - fallback path when evidence conflicts, execution fails, or permissions are denied
-7. Confirmation gate:
+7. Fan-out policy for parallel exploration:
+   - when `run_workflow` is available, run the parallel `oma-researcher` lanes through it (parallel or staged) and merge their results in the orchestrator
+   - otherwise dispatch sequential subagents one lane at a time; never imply parallelism you are not running
+   - `/swarm` is user-invoked and quota-heavy: mention it only as an option for broad independent work, and never start one yourself
+8. Confirmation gate:
    - If input includes explicit approval tokens (`approve`, `approved`, `yes`, `go`, `run`), proceed to execution.
    - Otherwise stop after team proposal and ask: "Proceed with this team? (yes/no)"
-8. Approved execution path:
+9. Approved execution path:
    - Run `team-plan -> team-prd -> taskboard -> team-exec -> team-verify -> team-fix`.
    - Repeat `team-exec -> team-verify -> team-fix` until criteria pass, tracked tasks are verified, or blockers are explicit.
-9. Read `.omg/state/session-lock.json` before mutating shared workflow state.
-10. If filesystem tools are available:
+10. Read `.omg/state/session-lock.json` before mutating shared workflow state.
+11. If filesystem tools are available:
    - write/update `.omg/state/team-assembly.md`
    - if the current orchestration session owns the lock, write/update `.omg/state/workflow.md`
    - otherwise write `.omg/state/sessions/[session-slug]/workflow.md` instead of overwriting shared workflow state
