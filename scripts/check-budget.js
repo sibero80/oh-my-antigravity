@@ -20,8 +20,8 @@ const exists = (relative) => fs.existsSync(path.join(root, relative));
 // Ceilings, not targets. Raise them deliberately, with a measurement in the
 // commit message; never to make a failing check pass.
 const LIMITS = {
-  rule: 7600, // single always-on rule body
-  prefix: 14500, // rules + skill descriptions + agent frontmatter
+  rule: 5400, // single always-on rule body
+  prefix: 12200, // rules + skill descriptions + agent frontmatter
   skillDescription: 220, // one skill description
 };
 
