@@ -15,6 +15,12 @@ Protocol:
 2. Activate only relevant rule packs.
 3. Explain each active rule and expected behavior.
 4. Persist active rules when filesystem tools are available (`.omg/state/rules.md`).
+5. When a pack must be enforced natively, also write an Antigravity CLI rule at `.agents/rules/oma-<pack>.md`:
+   - path-scoped pack: `trigger: glob` with `globs` as ONE comma-separated string (for example `globs: "**/*.ts,**/*.tsx"`); a YAML list is rejected by the loader
+   - judgment-scoped pack: `trigger: model_decision` plus a one-line `description`
+   - global pack: `trigger: always_on`, used sparingly
+   - keep every file under 24 KB, and never duplicate the plugin's always-on core context
+   - `.omg/rules/` stays the OmA record; `.agents/rules/` is the native enforcement surface
 
 Rule pack matrix:
 - `tests-required`: activate when behavior code changes.
