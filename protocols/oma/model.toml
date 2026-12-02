@@ -1,34 +1,32 @@
-description = "Inspect or set OmA model-selection strategy (balanced, auto, custom) for default task routing."
+description = "Advise on OmA lane tiers and map them to native Antigravity CLI model settings."
 prompt = """
-Run OmA model-strategy manager.
+Run OmA model advisor.
 
 Input:
 $ARGUMENTS
 
 Protocol:
-1. Parse requested strategy and optional lane overrides.
-   - examples:
-     - `auto`
-     - `balanced`
-     - `custom planning=pro execution=flash quick=flash review_verify=pro`
-2. Supported strategies:
-   - `balanced` (default): tier-aware lane split (`pro` for planning/review, `flash` for execution and quick low-risk edits)
-   - `auto`: defer lane selection to the native Orchestrator policy in `/model` across all lanes
-   - `custom`: operator-provided lane map using supported tier aliases (`pro`, `flash`, `inherit`) or slugs from `agy models`
-3. If no strategy is provided, show current policy from `.omg/state/model.json` when available.
-   - Also show `.omg/state/model-router-last.json` when it exists so operators can see the last selected lane, model, and match reason.
-   - If the operator passes `trace on`, explain that `OMG_MODEL_ROUTING_TRACE=1` enables the lightweight last-decision trace without reintroducing a per-request banner.
-4. Produce an effective lane map for:
-   - planning
-   - execution
-   - quick_edit
-   - review_verify
-5. If filesystem tools are available, write/update `.omg/state/model.json`.
-6. Clarify boundary:
-   - this command records OmA lane intent as tiers; it never pins a dated model ID
-   - runtime model selection is owned by Antigravity CLI (`/model`, the Orchestrator Planner/Executor row, or launch-time `--model`)
+1. Parse the request:
+   - no argument: show the current advisory mapping plus `.omg/state/model.json` when available
+   - `balanced`, `auto`, or `custom <lane>=<tier> ...`: record the OmA lane intent
+   - `trace on|off`: explain that router traces retired with the `BeforeModel` hook
+2. OmA never switches models. Antigravity CLI owns model selection, so this command is advisory only:
+   - planning and review_verify lanes -> `pro` tier (native: Orchestrator Planner on a Pro-family model)
+   - execution and quick_edit lanes -> `flash` tier (native: Orchestrator Executor on a Flash-family model)
+   - `auto`: leave the native Orchestrator Planner/Executor row at its default
+   - `custom`: accept tier aliases (`pro`, `flash`, `inherit`) or a slug returned by `agy models`; never invent or pin a dated model ID
+3. Tell the operator the concrete native steps:
+   - `/model` -> Orchestrator row -> choose Planner and Executor models and each role's thinking effort
+   - `/effort` or `--effort` for a one-off reasoning level
+   - `agy models` to list the account's actual model slugs
+4. State the boundary: the old `BeforeModel` router is retired and ships no hook, because Antigravity CLI has no `BeforeModel` event and a hook cannot change the model. `OMG_MODEL_ROUTING`, `OMG_MODEL_ROUTING_TRACE`, and `.omg/state/model-router-last.json` are legacy artifacts; do not re-enable routing.
+5. When no strategy is provided, read `.omg/state/model.json` if present and report drift between the recorded tiers and the operator's native `/model` choice.
+6. Read `.omg/state/session-lock.json` before mutating shared state.
+7. If filesystem tools are available:
+   - if the current orchestration session owns the lock, write/update `.omg/state/model.json`
+   - otherwise write `.omg/state/sessions/[session-slug]/model.json` and report the ownership conflict
 
-Suggested `model.json` shape:
+Suggested `model.json` shape (unchanged schema):
 {
   "strategy": "balanced|auto|custom",
   "lane_models": {
@@ -40,12 +38,12 @@ Suggested `model.json` shape:
   "updated_at": "<ISO-8601>",
   "source": "oma:model",
   "diagnostics": {
-    "trace_env": "OMG_MODEL_ROUTING_TRACE=1",
-    "last_trace_file": ".omg/state/model-router-last.json"
+    "trace_env": "OMG_MODEL_ROUTING_TRACE=1 (legacy, no effect)",
+    "last_trace_file": ".omg/state/model-router-last.json (legacy)"
   }
 }
 
 Response:
 - Keep it concise and operator-facing.
-- Include `Model Strategy`, `Effective Allocation`, `Runtime Notes`, and `Next Command`.
+- Include `Model Strategy`, `Native Mapping`, `Runtime Notes`, and `Next Command`.
 """
