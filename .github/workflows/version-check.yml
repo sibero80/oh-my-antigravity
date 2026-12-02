@@ -59,6 +59,9 @@ jobs:
       - name: Offline package structure
         run: node scripts/check-package.js
 
+      - name: Always-on context budget
+        run: node scripts/check-budget.js
+
   validate-plugin:
     runs-on: ubuntu-latest
     steps:
