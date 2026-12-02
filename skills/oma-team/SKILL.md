@@ -13,7 +13,7 @@ Use the user request following this skill invocation.
 Execution protocol (staged):
 1. If team composition is unclear or task is non-standard, run `team-assemble` first.
 2. Read `.omg/state/session-lock.json`, then load `.omg/state/workspace.json` and `.omg/state/reasoning.json` when available.
-3. Identify the immediate blocking objective and keep it on the active critical lane.
+3. Identify the immediate blocking objective and keep it on the active critical lane. Choose each stage's tier and effort from the cost table in `oma-team-assemble`; it maps onto the native `/model` and `/effort` settings, so no model ID is written anywhere.
 4. `team-plan`: Delegate decomposition to `oma-planner` and architecture checks to `oma-architect`, including lane-health and isolation risks.
 5. `team-prd`: Delegate scope lock and acceptance criteria to `oma-product`.
 6. `taskboard`: Sync compact task ledger before first implementation slice (priority-aware with null-safe default `p2`).

@@ -29,6 +29,14 @@ Protocol:
    - apply teammate overrides first, then global default
    - use higher effort for reviewer/verifier lanes on high-risk tasks
    - effort names are `low`, `medium`, `high`, `xhigh`, and `max`; `xhigh`/`max` exist only on models that publish them, and per-teammate overrides are advisory because agy has no per-agent effort field
+   - stage cost table (advisory: map it onto the native `/model` Planner/Executor rows and the reasoning profile; never onto a model ID):
+     | Stage | Tier | Effort | Why |
+     | plan, prd, verify, root-cause debug | `pro` | `high` when risk is high, else `medium` | judgement work: a wrong decision costs more than the tokens |
+     | taskboard, status, checkpoint, rules, memory | `inherit` or `flash` | `low` | bookkeeping and deterministic edits |
+     | exec: single-file, well-specified slices | `flash` | `low`-`medium` | volume work that verification can catch |
+     | exec: cross-file or architecture-sensitive | `pro` | `high` | rework is the expensive failure |
+     | fix after a verified issue | `flash` | `medium` | keep the diff small, then re-verify |
+   - never spend `xhigh`/`max` on bookkeeping stages or on a retry of the same approach; raise effort only when the task shape changed
 6. Define collaboration protocol:
    - classify tasks into critical path vs sidecar parallel lanes
    - keep immediate blockers on the active lane; parallelize only independent sidecars
