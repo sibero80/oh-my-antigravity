@@ -1,90 +1,60 @@
 # oh-my-antigravity (OmA)
-[![Release](https://img.shields.io/github/v/tag/Joonghyun-Lee-Frieren/oh-my-antigravity?sort=semver&label=release)](https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/releases)
-[![Version Check](https://img.shields.io/github/actions/workflow/status/Joonghyun-Lee-Frieren/oh-my-antigravity/version-check.yml?branch=main&label=version%20check)](https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/actions/workflows/version-check.yml)
+
+[![Version](https://img.shields.io/badge/version-0.9.2--agy.1-0d8a83)](https://github.com/sibero80/oh-my-antigravity/releases/tag/v0.9.2-agy.1)
+[![Checks](https://img.shields.io/github/actions/workflow/status/sibero80/oh-my-antigravity/version-check.yml?branch=agy-native&label=checks)](https://github.com/sibero80/oh-my-antigravity/actions/workflows/version-check.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/Joonghyun-Lee-Frieren/oh-my-antigravity?style=social)](https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity/stargazers)
-[![Gemini Extension](https://img.shields.io/badge/Gemini-Extension-0d8a83)](https://geminicli.com/extensions/?name=Joonghyun-Lee-Frierenoh-my-antigravity)
-[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub_Sponsors-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/Joonghyun-Lee-Frieren)
 
-[Landing Page](https://joonghyun-lee-frieren.github.io/oh-my-antigravity/) | [History](docs/history.md)
+A **native Antigravity CLI plugin** that turns `agy` into a structured, role-driven engineering workflow: 14 specialist agents, 56 skills, file-based shared state, an explicit approval gate, and verifier-backed completion.
 
-[한국어](docs/README_ko.md) | [日本語](docs/README_ja.md) | [Français](docs/README_fr.md) | [中文](docs/README_zh.md) | [Español](docs/README_es.md)
+This is a fork of [oh-my-antigravity](https://github.com/Joonghyun-Lee-Frieren/oh-my-antigravity) based on upstream **v0.9.2**. Upstream has since moved to v1.x with a different guarded-workflow design; this branch keeps the 0.9.2 workflow contract.
 
-> [!IMPORTANT]
-> **This is a fork.** It continues the upstream 0.9.2 line as a native Antigravity CLI (`agy`) plugin. Upstream has since diverged to v1.x with a different guarded-workflow design, so the install commands below point at this fork's `agy-native` branch — not at a bare repository URL, which would install v1.x.
->
-> ```bash
-> git clone --branch agy-native https://github.com/sibero80/oh-my-antigravity.git
-> agy plugin install ./oh-my-antigravity
-> ```
+## Install
 
-Context-engineering-powered multi-agent workflow pack for Antigravity CLI.
+Requires **Antigravity CLI 1.5.21+** (`agy --version`) and **Node.js 20+** (the learn hook runs on Node; without it the hook fails open and only the nudge is lost).
 
-> "Claude Code's core competitiveness isn't the Opus or Sonnet engine. It's Claude Code itself. Surprisingly, Gemini works well too when attached to Claude Code."
->
-> - Jeongkyu Shin (CEO of Lablup Inc.), from a YouTube channel interview
+```bash
+agy plugin install https://github.com/sibero80/oh-my-antigravity/tree/agy-native
+```
 
-This project started from that observation:
-"What if we bring that harness model to Gemini CLI?"
+Confirm it loaded:
 
-OmA extends Antigravity CLI from a single-session assistant into a structured, role-driven engineering workflow.
+```bash
+agy plugin list
+# - oma (enabled, 0.9.2-agy.1)
+#     Components: 56 skills, 14 agents, 1 rule, 1 hook
+```
 
-
-<p align="center">
-  <img src="resources/image/oma_logo_02.png" alt="OmA Logo" width="420" />
-</p>
-
-## Quick Start
-
-### Installation (Antigravity CLI)
-
-Install this fork's `agy-native` branch as a plugin:
+Prefer a local checkout?
 
 ```bash
 git clone --branch agy-native https://github.com/sibero80/oh-my-antigravity.git
 agy plugin install ./oh-my-antigravity
 ```
 
-If the branch is pushed to a remote you control, the tree URL form works too:
-
-```bash
-agy plugin install https://github.com/<owner>/oh-my-antigravity/tree/agy-native
-```
-
-Verify what loaded:
-
-```bash
-agy plugin list
-agy plugin validate . --strict
-```
-
-`agy plugin list` should report **56 skills**, **14 agents**, **1 hook**, **1 rule**, **0 MCP servers**.
-
-Run a smoke test:
-
-```text
-/oma-status
-```
-
-Run a goal-style autonomous delivery loop:
-
-```text
-/oma-goal "Implement the requested change, update tests, and verify acceptance criteria"
-```
-
-If you previously imported the Gemini CLI extension, remove that copy first so the two do not load duplicate skills and agents:
+If you previously imported the Gemini CLI extension, remove that copy first so skills and agents do not load twice:
 
 ```bash
 agy plugin uninstall oh-my-antigravity
 ```
 
-### Installation (Gemini CLI — legacy)
+Then start a session and run:
 
-`gemini-extension.json` is kept as a legacy marker, so Gemini CLI users can still install the extension. This release targets Antigravity CLI: commands and hooks are now agy skills and agy events, and the always-on context lives in `rules/oma-core.md`.
-
-```bash
-gemini extensions install https://github.com/sibero80/oh-my-antigravity
+```text
+/oma-status
+/oma-team-assemble "Add a health endpoint and verify it with tests"
 ```
+
+Team assembly stops at its approval gate before any autonomous execution. For hands-off delivery:
+
+```text
+/oma-goal "Implement the requested change, update tests, and verify acceptance criteria"
+```
+
+Upgrade by re-running the install command; `agy plugin list` should show a single `oma` entry. Disable or remove it with `agy plugin disable oma` / `agy plugin uninstall oma`.
+
+<p align="center">
+  <img src="resources/image/oma_logo_02.png" alt="OmA Logo" width="420" />
+</p>
 
 ## What's New in 0.9.2-agy.1
 
@@ -95,6 +65,12 @@ gemini extensions install https://github.com/sibero80/oh-my-antigravity
 - **Tiers, not model IDs**: no dated model ID is pinned anywhere; lanes use `pro` / `flash` / `inherit`.
 - **Native mechanisms**: team lanes dispatch through async subagents, researcher fan-out uses `run_workflow`, and status points at `/agents` and `/tasks`.
 - **Version**: `0.9.2-agy.1`, based on upstream `v0.9.2`.
+
+### Legacy (Gemini CLI)
+
+`gemini-extension.json` is kept as a legacy marker, but its commands and hooks are now agy skills and agy events. A bare repository URL installs the `main` branch (upstream v1.x), not this build, so check out `agy-native` first if you need the legacy extension.
+
+---
 
 ## Plugin Boundary and Upgrade Safety
 

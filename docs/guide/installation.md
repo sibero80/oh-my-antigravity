@@ -7,29 +7,26 @@ this fork's `agy-native` branch rather than a bare repository URL.
 ## Prerequisites
 
 - Antigravity CLI `1.5.21` or newer (`agy --version`)
-- Git
-- Node.js 20+ only if you want to run the repository checks (`npm test`)
+- Git (for a local checkout)
+- Node.js 20+ for the learn hook; without it the hook fails open and only the nudge is lost. Node is also needed for the repository checks (`npm test`).
 
-## Step 1: Clone the branch
+## Step 1: Install as an agy plugin
+
+```bash
+agy plugin install https://github.com/sibero80/oh-my-antigravity/tree/agy-native
+```
+
+Prefer a local checkout? Clone the branch and install the folder:
 
 ```bash
 git clone --branch agy-native https://github.com/sibero80/oh-my-antigravity.git
-```
-
-## Step 2: Install as an agy plugin
-
-```bash
 agy plugin install ./oh-my-antigravity
 ```
 
-If the branch is on a remote you control, a tree URL works too:
+## Step 2: Remove an older imported copy
 
-```bash
-agy plugin install https://github.com/<owner>/oh-my-antigravity/tree/agy-native
-```
-
-Remove a previously imported Gemini CLI copy first, so skills and agents do not
-load twice:
+If you previously imported the Gemini CLI extension, remove that copy first so
+skills and agents do not load twice:
 
 ```bash
 agy plugin uninstall oh-my-antigravity
@@ -39,6 +36,11 @@ agy plugin uninstall oh-my-antigravity
 
 ```bash
 agy plugin list
+```
+
+With a local checkout, also run the loader check:
+
+```bash
 agy plugin validate ./oh-my-antigravity --strict
 ```
 
