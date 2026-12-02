@@ -14,12 +14,13 @@ Checklist:
 1. Inspect current repository state and changed files.
 2. Detect active mode (`balanced/speed/deep/autopilot/ralph/ultrawork`) from context or `.omg/state/mode.json` if available.
 3. Detect HUD visibility profile from `.omg/state/hud.json` if available (`normal`, `compact`, `hidden`).
-4. Read `.omg/state/model.json`, `.omg/state/taskboard.md`, `.omg/state/workspace.json`, and `.omg/state/hooks.json` when available; treat `.omg/state/model-router-last.json` as a legacy artifact.
+4. Read `.omg/state/model.json`, `.omg/state/taskboard.md`, `.omg/state/workspace.json`, `.omg/state/hooks.json`, and `.omg/state/spend.json` when available; treat `.omg/state/model-router-last.json` as a legacy artifact.
 5. Summarize completed work vs remaining work by pipeline stage (`team-plan`, `team-prd`, `team-exec`, `team-verify`, `team-fix`).
 6. Highlight current priority queue (`p0` -> `p3`) and the top deterministic `next` candidate when taskboard data exists.
 7. Identify blockers, verification queue, lane-health issues, baseline-anchor drift risks, and hook lifecycle risks. Report the loop budget (cycles and slices used vs allowed) when `checkpoint.md` or `workflow.md` records one, and flag runs that are approaching it.
-8. Point the operator to native surfaces instead of reimplementing them: `/agents` (subagents), `/tasks` (background shell tasks), `/usage` (quota), `/context` (context use), and `/statusline` (their own status line).
-9. Propose the next 1-3 concrete actions.
+8. Report the spend ledger when `.omg/state/spend.json` exists: totals (turns, steps, tool calls, thinking steps, transcript MB, tracked sessions) plus the top tool names. It counts work, not quota: for quota, defer to `/usage`.
+9. Point the operator to native surfaces instead of reimplementing them: `/agents` (subagents), `/tasks` (background shell tasks), `/usage` (quota), `/context` (context use), and `/statusline` (their own status line).
+10. Propose the next 1-3 concrete actions.
 
 HUD policy:
 - `normal`: include a full HUD line plus full snapshot/risk/action sections.
@@ -33,7 +34,8 @@ If no HUD profile is found, default to `normal`.
 
 Response:
 - Keep it concise and operator-facing.
-- Include sections for `HUD`, `Model`, `Snapshot`, `Taskboard`, `Baseline`, `Budget`, `Risks`, and `Next Actions`.
+- Include sections for `HUD`, `Model`, `Snapshot`, `Taskboard`, `Baseline`, `Budget`, `Spend`, `Risks`, and `Next Actions`.
 - In `Budget`, show `cycles n/N` and `slices n/N` when known, otherwise `not recorded`.
+- In `Spend`, show one line of ledger totals and the top 3 tools, or `ledger not recorded` when the hook has not run yet.
 - In `HUD`, render one HUD line unless visibility is `hidden`.
 - Limit `Next Actions` to 1-3 concrete items.

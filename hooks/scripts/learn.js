@@ -14,6 +14,12 @@
  * visible without blocking the turn. A `Stop` hook has no such channel: its
  * only visible output is `reason`, which is delivered by returning `continue`
  * and therefore costs an extra model turn.
+ *
+ * The same pass also maintains the count-based spend ledger
+ * (`.omg/state/spend.json`): turns, steps, tool calls, thinking steps, and
+ * transcript bytes per conversation, aggregated into totals. It is computed
+ * from the transcript, so it never drifts, and it emits nothing, so it costs no
+ * tokens. Disable it with `OMG_DISABLED_HOOKS=spend` without losing the nudge.
  */
 
 import crypto from "node:crypto";
@@ -26,6 +32,10 @@ const HOOK_PROFILE_ENV = "OMG_HOOK_PROFILE";
 const DISABLED_HOOKS_ENV = "OMG_DISABLED_HOOKS";
 const ALLOW_DELEGATED_HOOKS_ENV = "OMG_ALLOW_DELEGATED_HOOKS";
 const DEFAULT_STATE_RELATIVE_PATH = path.join(".omg", "state", "learn-watch.json");
+const DEFAULT_SPEND_RELATIVE_PATH = path.join(".omg", "state", "spend.json");
+const SPEND_SCHEMA = 1;
+const SPEND_SESSION_LIMIT = 20;
+const SPEND_TOOL_LIMIT = 12;
 const DEFAULT_DEEP_INTERVIEW_STATE_RELATIVE_PATH = path.join(
   ".omg",
   "state",
@@ -64,6 +74,12 @@ const LEARN_HOOK_KEYS = new Set([
   "learn",
   "learn-signal",
   "oma-learn-signal",
+]);
+
+const SPEND_HOOK_KEYS = new Set([
+  "spend",
+  "spend-ledger",
+  "oma-spend-ledger",
 ]);
 
 function readStdinText() {
@@ -361,6 +377,137 @@ function writeState(statePath, state) {
   }
 }
 
+function resolveSpendPath(cwd) {
+  const customStateRoot = process.env[STATE_ROOT_ENV];
+  if (typeof customStateRoot === "string" && customStateRoot.trim()) {
+    const stateRoot = path.isAbsolute(customStateRoot)
+      ? customStateRoot.trim()
+      : cwd
+        ? path.join(cwd, customStateRoot.trim())
+        : "";
+    if (!stateRoot) {
+      return null;
+    }
+    return path.join(stateRoot, "spend.json");
+  }
+  if (!cwd) {
+    return null;
+  }
+  return path.join(cwd, DEFAULT_SPEND_RELATIVE_PATH);
+}
+
+// Counts are derived from the transcript on every pass, so they cannot drift:
+// the file is the ledger, not an accumulator that could double-count a retried
+// turn. Only shapes we can read defensively are counted.
+function summarizeTranscript(transcriptRaw) {
+  const summary = {
+    turns: 0,
+    steps: 0,
+    tool_calls: 0,
+    thinking: 0,
+    bytes: Buffer.byteLength(transcriptRaw, "utf8"),
+    tools: {},
+  };
+
+  for (const line of transcriptRaw.split(/\r?\n/)) {
+    if (!line.trim()) {
+      continue;
+    }
+    const step = safeJsonParse(line, null);
+    if (!isObject(step)) {
+      continue;
+    }
+    summary.steps += 1;
+    if (step.type === "USER_INPUT") {
+      summary.turns += 1;
+    }
+    if (step.type === "THINKING" || typeof step.thinking === "string") {
+      summary.thinking += 1;
+    }
+    const calls = Array.isArray(step.tool_calls) ? step.tool_calls : [];
+    summary.tool_calls += calls.length;
+    for (const call of calls) {
+      const name =
+        typeof call?.name === "string"
+          ? call.name
+          : typeof call?.tool_name === "string"
+            ? call.tool_name
+            : "";
+      if (name) {
+        summary.tools[name] = (summary.tools[name] || 0) + 1;
+      }
+    }
+  }
+
+  return summary;
+}
+
+function topTools(tools) {
+  const entries = Object.entries(tools).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  return Object.fromEntries(entries.slice(0, SPEND_TOOL_LIMIT));
+}
+
+function mergeCounts(previous, current) {
+  return Math.max(Number(previous) || 0, Number(current) || 0);
+}
+
+function writeSpendLedger({ spendPath, sessionId, transcriptPath, summary, nowIso }) {
+  if (!spendPath) {
+    return;
+  }
+  let previous = {};
+  try {
+    previous = safeJsonParse(fs.readFileSync(spendPath, "utf8"), {}) || {};
+  } catch {
+    previous = {};
+  }
+
+  const sessions = isObject(previous.sessions) ? { ...previous.sessions } : {};
+  const key = typeof sessionId === "string" && sessionId ? sessionId : "unknown";
+  const prior = isObject(sessions[key]) ? sessions[key] : {};
+  const priorTools = isObject(prior.tools) ? prior.tools : {};
+  const tools = { ...priorTools };
+  for (const [name, count] of Object.entries(summary.tools)) {
+    tools[name] = mergeCounts(priorTools[name], count);
+  }
+
+  sessions[key] = {
+    transcript: path.basename(transcriptPath),
+    turns: mergeCounts(prior.turns, summary.turns),
+    steps: mergeCounts(prior.steps, summary.steps),
+    tool_calls: mergeCounts(prior.tool_calls, summary.tool_calls),
+    thinking: mergeCounts(prior.thinking, summary.thinking),
+    bytes: mergeCounts(prior.bytes, summary.bytes),
+    tools: topTools(tools),
+    updated_at: nowIso,
+  };
+
+  const ordered = Object.entries(sessions).sort(
+    (a, b) => Date.parse(b[1]?.updated_at || 0) - Date.parse(a[1]?.updated_at || 0),
+  );
+  for (const [staleKey] of ordered.slice(SPEND_SESSION_LIMIT)) {
+    delete sessions[staleKey];
+  }
+
+  const totals = { sessions: 0, turns: 0, steps: 0, tool_calls: 0, thinking: 0, bytes: 0 };
+  for (const session of Object.values(sessions)) {
+    totals.sessions += 1;
+    totals.turns += Number(session.turns) || 0;
+    totals.steps += Number(session.steps) || 0;
+    totals.tool_calls += Number(session.tool_calls) || 0;
+    totals.thinking += Number(session.thinking) || 0;
+    totals.bytes += Number(session.bytes) || 0;
+  }
+
+  writeState(spendPath, {
+    schema: SPEND_SCHEMA,
+    source: "oma-spend-ledger",
+    updated_at: nowIso,
+    sessions,
+    totals,
+  });
+}
+
 // Antigravity CLI contract: `injectSteps` with a nested `systemMessage` object.
 // An empty object means "no change".
 function emitInject(systemMessage) {
@@ -557,13 +704,34 @@ async function main() {
   const nowIso = new Date(nowMs).toISOString();
   const learnHookDisabled =
     hookProfile === "minimal" || isHookDisabled(disabledHooks, [...LEARN_HOOK_KEYS]);
+  const allowDelegatedHooks = isTruthy(process.env[ALLOW_DELEGATED_HOOKS_ENV]);
+  const delegatedTurn = !allowDelegatedHooks && isDelegatedSubagentTurn(hookInput);
+  const spendHookDisabled =
+    hookProfile === "minimal" ||
+    isHookDisabled(disabledHooks, [...SPEND_HOOK_KEYS]) ||
+    delegatedTurn;
+
+  // The ledger is written before any learn-only early return: disabling the
+  // nudge must not silently disable the counters.
+  const transcriptRaw =
+    !spendHookDisabled && transcriptPath && fs.existsSync(transcriptPath)
+      ? fs.readFileSync(transcriptPath, "utf8")
+      : null;
+  if (transcriptRaw) {
+    writeSpendLedger({
+      spendPath: resolveSpendPath(sessionCwd),
+      sessionId,
+      transcriptPath,
+      summary: summarizeTranscript(transcriptRaw),
+      nowIso,
+    });
+  }
 
   if (learnHookDisabled) {
     emitInject("");
     return;
   }
-  const allowDelegatedHooks = isTruthy(process.env[ALLOW_DELEGATED_HOOKS_ENV]);
-  if (!allowDelegatedHooks && isDelegatedSubagentTurn(hookInput)) {
+  if (delegatedTurn) {
     emitInject("");
     return;
   }
@@ -592,8 +760,8 @@ async function main() {
     return;
   }
 
-  const transcriptRaw = fs.readFileSync(transcriptPath, "utf8");
-  const eventKey = buildEventKey(sessionId, transcriptPath, transcriptRaw);
+  const transcriptBody = transcriptRaw ?? fs.readFileSync(transcriptPath, "utf8");
+  const eventKey = buildEventKey(sessionId, transcriptPath, transcriptBody);
   const duplicateEvent =
     prevState.last_session_id === sessionId && prevState.last_event_key === eventKey;
   if (duplicateEvent) {
@@ -601,7 +769,7 @@ async function main() {
     return;
   }
 
-  const userTexts = readUserTexts(transcriptRaw);
+  const userTexts = readUserTexts(transcriptBody);
   const messageCount = userTexts.filter((text) => normalizeText(text).length > 0).length;
   const classification = classifySession(userTexts);
   let reason = "";
