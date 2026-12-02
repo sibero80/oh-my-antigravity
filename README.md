@@ -279,6 +279,7 @@ Disable all OmA hooks by disabling the plugin (`agy plugin disable oma`), or sil
 | `/oma-hooks-test` | Dry-run hook event sequence and efficiency estimates | After policy changes or repeated loop stalls |
 | `/oma-notify` | Configure notification routing for approvals, blockers, verify results, checkpoints, and idle watchdog alerts | Before unattended `autopilot`/`loop` runs or when alert noise needs tuning |
 | `/oma-intent` | Classify task intent and route to the correct stage/command | Before planning or coding when request intent is ambiguous |
+| `/oma-interview` | Run or resume a stateful Socratic interview that persists answers under `.omg/state/interviews/[slug]/` | Before planning when requirements are still fuzzy |
 | `/oma-rules` | Activate task-conditional guardrail rule packs | Before implementation on migration/security/performance-sensitive work |
 | `/oma-memory` | Maintain MEMORY index, topic files, and path-aware rule packs | During long sessions or when decisions/rules drift |
 | `/oma-workspace` | Inspect, audit, or set primary root, worktree/path lanes, and collision boundaries | Before parallel implementation or multi-root work |
@@ -343,6 +344,7 @@ Retained skills are intentionally limited to a compact set so the plugin loads l
 | `oma-consensus` | Option scoring and decision convergence | `pro` |
 | `oma-researcher` | External option analysis and synthesis | `pro` |
 | `oma-director` | Team message routing, conflict resolution, and lifecycle orchestration | `pro` |
+| `oma-interview` | Stateful requirements discovery and assumption ledger | `pro` |
 | `oma-consultant` | Strategic analysis criteria and recommendation framing | `pro` |
 | `oma-editor` | Final deliverable structure, consistency, and audience fit | `flash` |
 | `oma-quick` | Small, tactical fixes | `flash` |
