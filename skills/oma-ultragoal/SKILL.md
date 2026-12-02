@@ -21,13 +21,13 @@ Ultragoal protocol:
        - `.omg/ultragoal/goals.json` (the list of micro-goals, each with ID, description, status: todo/in-progress/completed/blocked/failed, and verification criteria)
        - `.omg/ultragoal/ledger.jsonl` (append-only history of goal transitions and evidence)
 2. Safe Handoff:
-   - Provide handoff instructions using Antigravity CLI's native `/goal` (or `/oma-goal`) for the current active micro-goal.
+   - Provide handoff instructions using agy's native `/goal` (or `/oma-goal` when you want OmA's gate and state loop) for the current active micro-goal.
    - Example: `/oma-goal --intent="[Micro-goal Objective]"`
 3. Checkpoint & Fail-Closed State:
    - Only the active micro-goal (status: `in-progress`) can be mutated (e.g. marked as `completed` with evidence, `blocked`, or `failed`).
    - If the active goal is blocked or failed, the entire ultragoal workflow is halted. Do not proceed to subsequent goals until the current one is resolved/completed.
    - When a goal completes, append a transition entry with verification evidence to `.omg/ultragoal/ledger.jsonl`, update `.omg/ultragoal/goals.json`, and mark the next goal as `in-progress`.
-4. Respect the native Stop guard: if the host ended the turn, stop at the checkpoint and present the next `/oma-goal` command; never claim the next micro-goal ran.
+4. Respect the host turn boundary: if the host ended the turn, stop at the checkpoint and present the next `/oma-goal` command; never claim the next micro-goal ran. Do not rely on a `Stop` hook to restart the loop.
 
 Output format:
 ## Ultragoal Status
@@ -39,4 +39,4 @@ Output format:
 | --- | --- | --- | --- | --- |
 
 ## Handoff Guide
-- Next command: `/oma-goal "Goal objective"` or equivalent `/oma-*` command with `--intent`
+- Next command: `/oma-goal "Goal objective"` (or native `/goal` when you want the un-gated loop)

@@ -23,8 +23,8 @@ Objectives:
    - `trigger: model_decision` + `description` for judgment-triggered packs
    - `trigger: always_on` only for genuinely global rules
    - keep each file under 24 KB and preserve path deduplication: one rule file, one purpose
-6. When the runtime exposes native `/memory inbox` or skill patching, treat it as an operator review queue:
-   - summarize proposed extracted skills or patches
+6. Native `/learn` turns session corrections into proposed rules or skills. Treat every proposal as an operator review queue:
+   - summarize proposed rules, skills, or patches
    - do not auto-apply them into OmA `skills/`, `MEMORY.md`, or `.omg/rules/` without explicit approval
    - run retained-skill metadata checks after any accepted skill patch
 7. Return memory update actions and next operational checks.

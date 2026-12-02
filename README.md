@@ -213,9 +213,12 @@ The `BeforeModel` router is **retired** in this build. Antigravity CLI has no `B
 What replaced it:
 
 - `/oma-model` is an **advisor**. It maps OmA lanes onto native settings and reports drift:
-  - planning and review_verify -> `pro` tier -> Orchestrator `Planner` on a Pro-family model
-  - execution and quick_edit -> `flash` tier -> Orchestrator `Executor` on a Flash-family model
+  - planning and review_verify -> `pro` tier -> Orchestrator `Planner` role (current families: Neon, Carbon, Opus)
+  - execution and quick_edit -> `flash` tier -> Orchestrator `Executor` role (current families: Hydrogen, Neon, Sonnet)
   - `auto` -> leave the Orchestrator row at its default
+- `pro`/`flash`/`inherit` are agent-definition tiers, not model names; the Orchestrator picks the model that actually runs.
+- Native effort names are `low`, `medium`, `high`, `xhigh`, and `max`. `/effort`/`--effort` apply to single-model rows; Orchestrator effort is set per role in `/model` and `/effort` reports it as not adjustable.
+- Per-agent effort does not exist in agy, so OmA teammate effort overrides are advisory posture, not runtime enforcement.
 - The `docs/state` lane contract is unchanged: `.omg/state/model.json` keeps the same schema and stores tiers, never dated IDs.
 - `OMG_MODEL_ROUTING`, `OMG_MODEL_ROUTING_TRACE`, and `.omg/state/model-router-last.json` are legacy. They are documented but have no effect.
 
@@ -281,7 +284,7 @@ Disable all OmA hooks by disabling the plugin (`agy plugin disable oma`), or sil
 | `/oma-workspace` | Inspect, audit, or set primary root, worktree/path lanes, and collision boundaries | Before parallel implementation or multi-root work |
 | `/oma-taskboard` | Maintain a compact task ledger with stable IDs, `p0-p3` priority, deterministic `next`, baseline anchors, and verifier-backed completion state | After planning and throughout long exec/verify loops |
 | `/oma-recall` | Recover prior decisions/evidence with state-first search and bounded history fallback | When you need past rationale quickly without replaying full transcripts |
-| `/oma-reasoning` | Set global reasoning effort and teammate overrides (`low/medium/high/xhigh`) | Before expensive planning/review loops or when depth is role-dependent |
+| `/oma-reasoning` | Set global reasoning effort and advisory teammate overrides (`low/medium/high/xhigh/max`) | Before expensive planning/review loops or when depth is role-dependent |
 | `/oma-deep-init` | Build deep project map and validation baseline for long sessions | At project kickoff or when onboarding into unfamiliar codebases |
 | `/oma-blueprint` | Define product/UI workflow decisions, interface states, content hierarchy, accessibility, and verification hooks | Before planning or coding user-facing flows |
 | `/oma-team-assemble` | Dynamically compose a role-fit team with approval gate, lane-specific reasoning map, and fallback routing hints | Before `/oma-team` on cross-domain or non-standard tasks |

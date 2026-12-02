@@ -14,19 +14,20 @@ Checklist:
 1. Inspect current repository state and changed files.
 2. Detect active mode (`balanced/speed/deep/autopilot/ralph/ultrawork`) from context or `.omg/state/mode.json` if available.
 3. Detect HUD visibility profile from `.omg/state/hud.json` if available (`normal`, `compact`, `hidden`).
-4. Read `.omg/state/model.json`, `.omg/state/model-router-last.json`, workspace `.gemini/settings.json`, `.omg/state/taskboard.md`, `.omg/state/workspace.json`, and `.omg/state/hooks.json` when available.
+4. Read `.omg/state/model.json`, `.omg/state/taskboard.md`, `.omg/state/workspace.json`, and `.omg/state/hooks.json` when available; treat `.omg/state/model-router-last.json` as a legacy artifact.
 5. Summarize completed work vs remaining work by pipeline stage (`team-plan`, `team-prd`, `team-exec`, `team-verify`, `team-fix`).
 6. Highlight current priority queue (`p0` -> `p3`) and the top deterministic `next` candidate when taskboard data exists.
 7. Identify blockers, verification queue, lane-health issues, baseline-anchor drift risks, and hook lifecycle risks.
-8. Point the operator to the native `/agents` (subagents) and `/tasks` (background shell tasks) panels for live monitoring; do not reimplement a status view.
+8. Point the operator to native surfaces instead of reimplementing them: `/agents` (subagents), `/tasks` (background shell tasks), `/usage` (quota), `/context` (context use), and `/statusline` (their own status line).
 9. Propose the next 1-3 concrete actions.
 
 HUD policy:
 - `normal`: include a full HUD line plus full snapshot/risk/action sections.
 - `compact`: include one-line HUD plus concise bullets.
 - `hidden`: skip the visual HUD code block and provide plain sections only.
-- In visible HUD modes, make the active model strategy visually prominent by showing strategy, lane model IDs, and preview-features status near the front of the HUD line.
-- When a router trace exists, include the last lane/model/reason in the `Model` section; if routing looks suspect and no trace exists, suggest `OMG_MODEL_ROUTING_TRACE=1` for the next diagnostic run.
+- In visible HUD modes, make the active model strategy visually prominent by showing strategy, the native `/model` Planner/Executor choice and per-role effort when known, and preview-features status near the front of the HUD line.
+- Never invent or pin model IDs; report only what the operator selected or what `agy models` lists.
+- If lane intent and the native `/model` row look misaligned, tell the operator to check `/model` and `/effort`; do not suggest retired router trace env vars (`OMG_MODEL_ROUTING_TRACE` has no effect).
 
 If no HUD profile is found, default to `normal`.
 

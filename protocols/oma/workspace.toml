@@ -26,7 +26,7 @@ Protocol:
    - avoid volatile timestamps, counters, or shell/session metadata
    - record only active lanes and health notes needed for the current task
 4. Recommend separate worktrees only when parallel implementation would otherwise conflict, or when dirty/untrusted lanes need isolation before review or automation.
-5. When runtime behavior indicates Gemini CLI `v0.36.0+` capabilities, prefer native Git worktree lanes for parallel execution; otherwise keep explicit path-lane ownership with stricter collision notes.
+5. agy subagents can run in isolated git worktree workspaces (`Workspace: branch`). Prefer that for parallel implementation lanes; otherwise keep explicit path-lane ownership with stricter collision notes.
 6. When a lane maps to a branch/worktree, record the expected baseline branch and a compact baseline commit/HEAD hint when available.
 7. During `audit`, treat these as execution blockers until reconciled:
    - dirty or untrusted lanes selected for review, verification, or autonomous execution

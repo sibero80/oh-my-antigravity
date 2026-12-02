@@ -50,6 +50,10 @@ Protocol:
      - Triggered by `cancel`:
        - Invoke OmA cancel flow specifically for the interview session to stop safely and save checkpoint artifacts (status: stopped, no transition).
 
+3. Native boundary:
+   - Native `/grill-me` already interviews one question at a time with a recommended answer. Use it for throwaway interviews.
+   - Use OmA interview when answers must persist in `.omg/state/interviews/` and feed `team-assemble`/`team-plan`; the state file stays the source of truth.
+
 Response:
 - Keep it concise and professional.
 - Use the user's detected language for all content.

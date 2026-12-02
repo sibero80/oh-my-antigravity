@@ -36,6 +36,7 @@ State handling:
 - Preserve lane baseline anchors in both workspace/taskboard state when known so resume and review can detect branch drift.
 - If dynamic assembly was used, also persist `.omg/state/team-assembly.md`.
 - Keep verification evidence concise (tests, checks, reasoning) and avoid repeating full success traces when nothing unusual happened.
+- Native `/teamwork`, `/boost`, and `/swarm` are operator-invoked alternatives; never start them from this pipeline, and keep OmA state authoritative if the operator switches.
 
 Final report format:
 - Keep it concise and operator-facing.

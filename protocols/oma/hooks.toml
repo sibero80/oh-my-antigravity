@@ -12,13 +12,15 @@ Protocol:
    - `profile <strict|balanced|fast>`
    - `events`
 2. Manage native event triggers (Antigravity CLI):
-   - `SessionStart` (flat handler list)
-   - `PreInvocation` (flat list; can inject `systemMessage` steps or terminate the turn)
-   - `PostInvocation` (flat list; can force continuation)
-   - `PreToolUse` (matcher group; must return an explicit `allow`/`deny`/`ask` decision)
-   - `PostToolUse` (matcher group)
-   - `Stop` (flat list; `continue` blocks the stop, so guard on `continuationActive` and `executionNum`)
+   - `SessionStart` (flat list; can inject steps at session start)
+   - `PreInvocation` (flat list; can inject `systemMessage`/`userMessage` steps or terminate via `terminationBehavior`)
+   - `PostInvocation` (flat list; can `force_continue` or `terminate`)
+   - `PreToolUse` (matcher group; decision is `allow`, `auto_approve`, `deny`, `ask`, `force_ask`, or `deny_unless_prior_grant`; can rewrite args with `overwrite` and add `permissionOverrides`)
+   - `PostToolUse` (matcher group; returns `{}` by default, and since 1.5.21 may return `overwriteResult` to replace the tool output)
+   - `Stop` (flat list; `continue` blocks the stop, so guard on `continuationActive`, `executionNum`, and `fullyIdle`)
    Antigravity CLI has no `BeforeModel` or `AfterAgent` event; the model router is retired and the learn signal now runs on `PreInvocation`.
+   Injected steps persist in conversation history: inject only when the content changes, never every turn.
+   Use `/hooks` to inspect loaded hooks and `/agy-customizations` for the version-matched schema.
 3. Manage derived signals (opt-in, state-driven mapping):
    - `stage-transition` (from Stop)
    - `blocker-raised` (from Stop)

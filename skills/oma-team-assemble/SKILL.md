@@ -20,12 +20,12 @@ Protocol:
    - format specialists (output-quality experts)
 3. Build role lanes from OmA agents:
    - orchestration lane: `oma-director`
-   - exploration lane: `oma-researcher` (spawn multiple lanes when breadth is high)
+   - exploration lane: `oma-researcher` (spawn multiple lanes when breadth is high; the native built-in `research` subagent can front codebase sweeps while `oma-researcher` owns synthesis and handoff)
    - decision lane: `oma-consultant` or `oma-architect`
    - execution lane: `oma-executor` when implementation is required
    - quality lane: `oma-reviewer`, `oma-verifier`, `oma-debugger`
    - editorial lane: `oma-editor` for final packaging
-4. Assign model tiers by lane (native Orchestrator roles resolve the actual model):
+4. Assign agent-definition tiers by lane (`pro`/`flash`/`inherit` record intent; the native Orchestrator chooses the model that runs):
    - judgment and acceptance gates -> `pro`
    - implementation-heavy execution -> `flash`
    - broad low-risk exploration -> `flash` (use `pro` if depth is critical)
@@ -33,6 +33,7 @@ Protocol:
    - load `.omg/state/reasoning.json` when available
    - apply teammate overrides first, then global default
    - use higher effort for reviewer/verifier lanes on high-risk tasks
+   - effort names are `low`, `medium`, `high`, `xhigh`, and `max`; `xhigh`/`max` exist only on models that publish them, and per-teammate overrides are advisory because agy has no per-agent effort field
 6. Define collaboration protocol:
    - classify tasks into critical path vs sidecar parallel lanes
    - keep immediate blockers on the active lane; parallelize only independent sidecars
@@ -47,9 +48,9 @@ Protocol:
    - anti-slop quality gate before final delivery
    - fallback path when evidence conflicts, execution fails, or permissions are denied
 7. Fan-out policy for parallel exploration:
-   - when `run_workflow` is available, run the parallel `oma-researcher` lanes through it (parallel or staged) and merge their results in the orchestrator
+   - when the native `/run-workflow` command is available, run the parallel `oma-researcher` lanes through it (parallel or staged) and merge their results in the orchestrator
    - otherwise dispatch sequential subagents one lane at a time; never imply parallelism you are not running
-   - `/swarm` is user-invoked and quota-heavy: mention it only as an option for broad independent work, and never start one yourself
+   - `/swarm`, `/boost`, and `/teamwork` are operator-invoked and quota-heavy: mention them only as options for broad, hard, or long-horizon work, and never start one yourself
 8. Confirmation gate:
    - If input includes explicit approval tokens (`approve`, `approved`, `yes`, `go`, `run`), proceed to execution.
    - Otherwise stop after team proposal and ask: "Proceed with this team? (yes/no)"

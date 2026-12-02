@@ -19,29 +19,30 @@ Supported scopes:
 
 Diagnostic protocol:
 1. Detect requested scope and run matching checks.
-2. Verify extension surface integrity:
-   - key directories (`agents`, `commands/oma`, `skills`, `context`)
-   - key manifest/context files (`gemini-extension.json`, `GEMINI.md`, `context/oma-core.md`)
+2. Verify plugin surface integrity:
+   - key directories (`agents`, `protocols/oma`, `skills`, `rules`, `hooks/scripts`)
+   - runtime manifests: `plugin.json` and root `hooks.json` (`hooks/hooks.json` is ignored by the loader)
+   - `gemini-extension.json` exists only as a legacy marker, and `GEMINI.md` is intentionally gone
+   - generated artifacts exist and match sources: `skills/*/SKILL.md` from `protocols/oma/*.toml`, `rules/oma-core.md` from `context/oma-core.md`
 3. Verify command readiness for core flows (`team`, `intent`, `workspace`, `taskboard`, `loop`, `rules`, `memory`, `hooks`, `notify`, `reasoning`, `approval`).
 4. Verify retained deep-work skills (`plan`, `oma-plan`, `execute`, `prd`, `ralplan`, `research`, `deep-dive`, `context-optimize`, `ultragoal`) and their metadata integrity.
 5. Check state artifacts and drift risks under `.omg/state/` when available, including lane health, trust notes, and hook lifecycle policy.
 6. Inspect model diagnostics:
-   - read `.omg/state/model.json` when present
-   - treat `.omg/state/model-router-last.json` as a legacy artifact from the retired `BeforeModel` router; Antigravity CLI has no `BeforeModel` event
-   - confirm the selected lane, strategy, model, and reason match the current task type
-   - if no trace exists and routing is unclear, recommend rerunning with `OMG_MODEL_ROUTING_TRACE=1`
-   - treat stale trace timestamps, unknown lanes, or missing lane model mappings as actionable findings
+   - read `.omg/state/model.json` when present and confirm lane tiers are `pro`, `flash`, or `inherit` with no dated model IDs
+   - compare lane intent with the operator's native `/model` Orchestrator row (Planner/Executor and per-role effort); report drift, never switch models
+   - remember `/effort` does not adjust Orchestrator; use `agy -p "/effort"`, `/model`, and `agy models` for authoritative state
+   - treat `.omg/state/model-router-last.json` and `OMG_MODEL_ROUTING*` as legacy no-ops, not actionable trace data
 7. Detect common failure patterns:
    - extension not loaded in current session
-   - Antigravity CLI runtime too old for current OmA assumptions (recommend `v0.38.0+`)
-   - missing or stale root `GEMINI.md` import chain
+   - Antigravity CLI older than 1.5.21 (check `agy --version`; update with `agy update`)
+   - missing or drifted generated `rules/oma-core.md` compared with `context/oma-core.md`
    - mixed or stale OmA extension roots (for example: copied assets, duplicate local clones, or stale installed extension contents diverging from the active repository)
    - command discovery mismatch
    - manual hook or skill wiring shadowing extension-managed OmA assets
    - malformed or duplicate skill metadata (`skills/*/SKILL.md` frontmatter)
-   - native `/memory inbox` or skill-patching proposals applied without review or metadata validation
+   - native `/learn` proposals applied without review or metadata validation
    - Plan Mode skill activation requested without explicit user confirmation
-   - stale subagent guidance that assumes legacy wrapped subagent tools instead of the current unified invocation handoff
+   - stale subagent guidance that assumes legacy wrapped tools instead of `invoke_subagent` with `TypeName`/`Workspace`
    - agent MCP server configs using an `auth` block without a documented credential boundary
    - stale/missing state files
    - taskboard entries with missing/null priority causing nondeterministic `next` selection
@@ -51,7 +52,7 @@ Diagnostic protocol:
    - baseline drift between workspace/taskboard anchor and the active branch/HEAD during resume or execution handoff
    - execution requested without confirmed `team-plan` + `team-prd` readiness artifacts
    - dirty shared worktree or untrusted lane being reused for review/autonomous flow
-   - missing native worktree/sandbox capabilities expected by recent stable Antigravity CLI updates
+   - parallel lanes ignoring native subagent worktree isolation (`Workspace: branch`) when paths would collide
    - missing lane/subagent handoff context causing approval or verification drift
    - no fallback route when assigned execution/review agent is unavailable
    - workflow-order drift (execution requested before plan/prd acceptance on non-trivial tasks)
@@ -67,9 +68,11 @@ Diagnostic protocol:
    - repeated learn nudges due missing cooldown policy in `.omg/rules/learn.json`
    - repeated denied tool calls without escalation path
 8. Produce concrete remediation actions in priority order.
-9. Prefer extension-managed recovery paths first:
-   - `gemini extensions list`
-   - reinstall/update via `gemini extensions ...` when the active extension root looks stale
+9. Prefer native recovery paths first:
+   - `agy plugin list` (add `--json` to see bundled skill paths)
+   - `agy plugin update oma`, or reinstall from the repository URL when the installed folder looks stale
+   - in a checkout, `agy plugin validate . --strict` before and after edits
+   - `/plugin`, `/hooks`, `/skills`, and `/agy-customizations` for what the runtime actually loaded
    - keep one authoritative OmA hook registration path per event before editing shipped assets
 10. If filesystem tools are available, write/update `.omg/state/doctor.md`.
 

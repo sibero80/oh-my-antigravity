@@ -21,7 +21,7 @@ Protocol:
    - stable task id tie-breaker
 6. Read target files before editing and preserve existing conventions.
 7. Delegate implementation to `oma-executor` with explicit lane/subagent context.
-   - dispatch through native Antigravity CLI subagents (async, background) and put a stable task id (the `taskboard.md` row id) in the prompt so `/agents` and `/tasks` can track the work
+   - dispatch through native Antigravity CLI subagents (async, background): name the target with `TypeName: oma-executor`, put a stable task id (the `taskboard.md` row id) in `Prompt`, and leave `Workspace` at inherit unless `.omg/state/workspace.json` records an isolated lane
    - subagents stay read-mostly: they return a handoff summary, and only the lock-owning orchestrator writes `.omg/state/taskboard.md`
    - do not assume legacy wrapped subagent tools are available
 8. If the requested implementation agent is unavailable (for example "agent not found"), retry once with fallback routing:
@@ -35,7 +35,7 @@ Protocol:
 13. If lane health is unsafe for review or automation, call it out and recommend `/oma:workspace audit` or isolated worktree use.
 14. If permissions/tools are denied, stop this slice as blocked and emit explicit approval/fallback needs.
 15. Delegated/worker/subagent turns must not write shared workflow state directly.
-16. If native Gemini CLI Plan Mode is active, do not activate implementation skills or agent lanes until the user explicitly confirms leaving/readjusting plan-only posture.
+16. If a plan-only posture is active (native `/plan` or agent plan mode), do not activate implementation skills or agent lanes until the user explicitly confirms leaving or readjusting it.
 17. Read `.omg/state/session-lock.json` before mutating the shared board.
 18. If filesystem tools are available:
    - if the current orchestration session owns the lock, update `.omg/state/taskboard.md`

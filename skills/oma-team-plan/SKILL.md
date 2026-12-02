@@ -13,7 +13,7 @@ Use the user request following this skill invocation.
 Protocol:
 1. Load `.omg/state/workspace.json` when available and respect active lane/path scope plus lane health/trust notes.
 2. Keep this stage read-only: no implementation edits in planning.
-   - if native Antigravity CLI Plan Mode is active and a skill/subagent activation is needed, request explicit user confirmation before activating it
+   - if a plan-only posture is active (native `/plan` or agent plan mode) and a skill/subagent activation is needed, request explicit user confirmation before activating it
 3. Delegate decomposition to `oma-planner`.
 4. Delegate architecture-sensitive risks to `oma-architect`.
 5. Build a phased task graph with stable task IDs, priorities, owners, dependencies, workspace lanes, and lane-health assumptions.
@@ -23,7 +23,7 @@ Protocol:
    - use `p2` when priority is not explicitly justified
 8. Mark tasks as critical-path, sequential, or sidecar parallelizable, and note when isolated worktrees or explicit handoffs are required.
 9. Define verification checkpoints per phase.
-10. When the runtime exposes `GEMINI_PLANS_DIR`, prefer it for native plan-session references and keep OmA taskboard/checkpoint links explicit.
+10. When native `/plan` saves an implementation plan, link it from the taskboard/checkpoint instead of duplicating its text.
 11. List 3-5 critical files most relevant for implementation.
 12. Read `.omg/state/session-lock.json` before mutating the shared board.
 13. If filesystem tools are available:

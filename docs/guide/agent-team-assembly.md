@@ -22,8 +22,7 @@ These entry points create a team charter with role lanes, model profile, and han
 
 ## Activation
 
-OmA assumes Gemini CLI preview features are enabled so preview-backed aliases can resolve to the newest available preview model when Gemini CLI supports it.
-If the extension is loaded, `team-assemble` is available through:
+No preview flags are required. Once the `oma` plugin is installed and enabled, `team-assemble` is available through:
 
 - `/oma-team-assemble`
 - `$team-assemble`
@@ -66,9 +65,9 @@ Default role-to-model policy:
 
 - judgment and acceptance gates: `pro`
 - implementation-heavy execution: `flash`
-- broad low-risk exploration: `flash-lite`
+- broad low-risk exploration: `flash` (or `inherit` when the operator wants the session default)
 
-With Gemini CLI preview features enabled, `pro` can resolve to the latest preview-capable Pro route without OmA hard-pinning an aging concrete model name.
+`pro`/`flash`/`inherit` are agent-definition tiers, not model names. The native `/model` Orchestrator row chooses the Planner and Executor models and their per-role effort; OmA never pins a dated model ID.
 
 ## Approval Gate
 

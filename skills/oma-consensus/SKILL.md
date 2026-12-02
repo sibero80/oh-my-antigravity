@@ -16,6 +16,7 @@ Protocol:
 3. Use `oma-reviewer` to stress-test each option for risk.
 4. Score options against criteria (delivery speed, correctness risk, maintainability, reversibility).
 5. Choose one option and provide execution handoff.
+6. If the problem is hard rather than broad (race conditions, algorithms, subtle bugs), mention the native `/boost` multi-agent reasoning pipeline as an operator option; OmA still owns the decision record and handoff. Never start `/boost`, `/swarm`, or `/teamwork` yourself.
 
 Output format:
 ## Decision Criteria

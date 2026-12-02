@@ -21,7 +21,7 @@ Protocol:
 5. If filesystem tools are available:
    - if the current orchestration session owns the lock, write/update `.omg/state/hud.json`
    - otherwise write `.omg/state/sessions/[session-slug]/hud.json` instead and report the ownership conflict
-6. Clarify capability boundary: Gemini Extensions cannot patch terminal statusline hooks directly, so this profile controls how `/oma-status` renders visual summaries.
+6. Clarify capability boundary: OmA renders HUD inside `/oma-status`. The native `/statusline` belongs to the operator; OmA never overwrites it.
 
 Suggested `hud.json` shape:
 {

@@ -11,18 +11,20 @@ Protocol:
    - `balanced`, `auto`, or `custom <lane>=<tier> ...`: record the OmA lane intent
    - `trace on|off`: explain that router traces retired with the `BeforeModel` hook
 2. OmA never switches models. Antigravity CLI owns model selection, so this command is advisory only:
-   - planning and review_verify lanes -> `pro` tier (native: Orchestrator Planner on a Pro-family model)
-   - execution and quick_edit lanes -> `flash` tier (native: Orchestrator Executor on a Flash-family model)
+   - planning and review_verify lanes -> `pro` tier -> native Orchestrator `Planner` role (the reasoning model chosen there; current families are Neon, Carbon, and Opus)
+   - execution and quick_edit lanes -> `flash` tier -> native Orchestrator `Executor` role (current families are Hydrogen, Neon, and Sonnet)
    - `auto`: leave the native Orchestrator Planner/Executor row at its default
    - `custom`: accept tier aliases (`pro`, `flash`, `inherit`) or a slug returned by `agy models`; never invent or pin a dated model ID
-3. Tell the operator the concrete native steps:
-   - `/model` -> Orchestrator row -> choose Planner and Executor models and each role's thinking effort
-   - `/effort` or `--effort` for a one-off reasoning level
+3. Explain what the tiers are: `pro`/`flash`/`inherit` are agent-definition tiers, not model names. They record OmA lane intent; the native Orchestrator decides which model actually runs.
+4. Tell the operator the concrete native steps:
+   - `/model` -> Orchestrator row -> choose the Planner (Tab selects the Executor) and each role's thinking effort
+   - `/effort` or `--effort` for a single model row only; when Orchestrator is selected, `/effort` reports that effort isn't adjustable, because it is set per role in `/model`
+   - `agy -p "/effort"` to inspect the active model's available levels
    - `agy models` to list the account's actual model slugs
-4. State the boundary: the old `BeforeModel` router is retired and ships no hook, because Antigravity CLI has no `BeforeModel` event and a hook cannot change the model. `OMG_MODEL_ROUTING`, `OMG_MODEL_ROUTING_TRACE`, and `.omg/state/model-router-last.json` are legacy artifacts; do not re-enable routing.
-5. When no strategy is provided, read `.omg/state/model.json` if present and report drift between the recorded tiers and the operator's native `/model` choice.
-6. Read `.omg/state/session-lock.json` before mutating shared state.
-7. If filesystem tools are available:
+5. State the boundary: the old `BeforeModel` router is retired and ships no hook, because Antigravity CLI has no `BeforeModel` event and a hook cannot change the model. `OMG_MODEL_ROUTING`, `OMG_MODEL_ROUTING_TRACE`, and `.omg/state/model-router-last.json` are legacy artifacts; do not re-enable routing.
+6. When no strategy is provided, read `.omg/state/model.json` if present and report drift between the recorded tiers and the operator's native `/model` choice.
+7. Read `.omg/state/session-lock.json` before mutating shared state.
+8. If filesystem tools are available:
    - if the current orchestration session owns the lock, write/update `.omg/state/model.json`
    - otherwise write `.omg/state/sessions/[session-slug]/model.json` and report the ownership conflict
 

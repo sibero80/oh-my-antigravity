@@ -30,7 +30,7 @@ Handlers run in the plugin folder, so reference bundled scripts with a relative 
 | --- | --- | --- | --- |
 | `SessionStart` | Once when a new session starts | flat list | ignored |
 | `PreInvocation` | Before the model is called | flat list | ignored |
-| `PostInvocation` | After tool calls finish | flat list | ignored |
+| `PostInvocation` | After *each model invocation* completes | flat list | ignored |
 | `PreToolUse` | Before a tool step executes | matcher group | tool name |
 | `PostToolUse` | After a tool step completes | matcher group | tool name |
 | `Stop` | When the execution loop terminates | flat list | ignored |
@@ -39,9 +39,10 @@ There is no `BeforeModel` or `AfterAgent` event. A hook cannot change which mode
 
 ## Contracts That Matter
 
-- **`PreInvocation`** can inject `{"injectSteps":[{"systemMessage":{"systemMessage":"…"}}]}` — user-visible, non-blocking. OmA's learn signal uses this.
-- **`PreToolUse`** must return an explicit `{"decision":"allow"}`. An empty `{}` **denies** the tool. OmA ships no `PreToolUse` hook; if you add one, test both paths.
-- **`Stop`** returns `{"decision":"continue","reason":"…"}` to block the stop. That costs a full extra model turn, and on a transport error it can loop. Guard on `continuationActive` **and** `executionNum`; `continuationActive` alone was observed staying `false` across forced continuations. Never use `Stop` for a cosmetic nudge.
+- **`SessionStart` / `PreInvocation`** can inject `{"injectSteps":[{"systemMessage":{"systemMessage":"…"}}]}` — user-visible, non-blocking. OmA's learn signal uses `PreInvocation`. Injected steps **stay in history**, so inject only when the content changed.
+- **`PreToolUse`** must return an explicit `decision`: `allow`, `auto_approve`, `deny`, `ask`, `force_ask`, or `deny_unless_prior_grant`. An empty `{}` **denies** the tool. It can also rewrite arguments with `overwrite` and grant scoped access with `permissionOverrides`. OmA ships no `PreToolUse` hook; if you add one, test every decision path.
+- **`PostToolUse`** returns `{}` by default. Since 1.5.21 it may return `overwriteResult` to replace what the model sees, and plugin hooks returning `additional_context` now take effect.
+- **`Stop`** returns `{"decision":"continue","reason":"…"}` to block the stop. That costs a full extra model turn, and on a transport error it can loop. Guard on `continuationActive` **and** `executionNum`; `continuationActive` alone was observed staying `false` across forced continuations. Also respect `fullyIdle: false`, which means background tasks are still running and the stop is not final. Never use `Stop` for a cosmetic nudge.
 - A hook that throws must still print a valid JSON object for its event; OmA's scripts fail open.
 
 ## Derived Signals
