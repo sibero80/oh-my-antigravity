@@ -10,8 +10,9 @@ Ralph protocol:
 2. Never skip `team-verify`.
 3. If verify fails, run `team-fix` then return to `team-verify`.
 4. Do not claim completion without pass evidence for all acceptance criteria.
-5. Escalate unresolved blockers explicitly.
-6. Respect the native Stop guard: never fight a host Stop decision. If a Stop hook forced continuation (`continuationActive` or `executionNum` > 0), continue the same gate; if the turn ended, report gate status and the next command.
+5. Escalate unresolved blockers explicitly, including the same failure signature twice (paths and line numbers stripped) and a repeated identical patch.
+6. Budget: `max_cycles` (default 3, `--cycles=N`, or `.omg/state/mode.json` `max_autonomous_cycles`) and `max_slices` (default 3) bound the verify/fix loop; on exhaustion report `budget: cycles n/N, slices n/N` and the exact command that continues.
+7. Respect the native Stop guard: never fight a host Stop decision. If a Stop hook forced continuation (`continuationActive` or `executionNum` > 0), continue the same gate; if the turn ended, report gate status and the next command.
 
 Mode posture:
 - Planning/review depth first.

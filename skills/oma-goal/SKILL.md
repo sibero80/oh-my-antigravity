@@ -20,8 +20,13 @@ Goal protocol:
    - `team-exec`
    - `team-verify`
    - `team-fix` when verification fails
-4. Repeat `team-exec -> team-verify -> team-fix` until acceptance criteria pass, all tracked tasks are verified, a hard blocker is explicit, or max cycles are reached.
-5. Default max cycles: 5 unless the user explicitly requested another limit.
+4. Repeat `team-exec -> team-verify -> team-fix` until acceptance criteria pass, all tracked tasks are verified, a hard blocker is explicit, the same failure signature repeats, or the budget is spent.
+5. Budget: `max_cycles` cycles and `max_slices` execution slices per invocation.
+   - `--cycles=N` / `--slices=N` override for this invocation only
+   - default from `.omg/state/mode.json` `max_autonomous_cycles` when present, else 5 cycles and 5 slices
+   - one `team-exec` consumes one slice; one `exec -> verify` pass consumes one cycle
+   - report `budget: cycles n/N, slices n/N`; on exhaustion stop with the exact command that continues the work, never raise it mid-run to keep going
+   - the same failure signature twice is a blocker, not a retry: escalate with the signature and what was tried
 6. Stop and report a blocker instead of continuing when an action is destructive, credential-sensitive, production-impacting, permission-denied, or requires Antigravity CLI runtime approval that is not available.
 7. Respect the native Stop guard: continue the current cycle when a Stop hook forced continuation (`continuationActive` or `executionNum` > 0), and never re-open a turn the host ended.
 8. Do not claim completion without verification evidence for each acceptance criterion.
@@ -41,7 +46,7 @@ Runtime boundary:
 Output format:
 ## Mode
 - goal
-- max cycles:
+- budget: cycles n/N, slices n/N
 - assumed approval:
 
 ## Goal Status
@@ -63,4 +68,4 @@ Output format:
 - ...
 
 ## Ship Decision
-- ready / blocked / max-cycles-reached
+- ready / blocked / budget-exhausted

@@ -29,7 +29,7 @@ Protocol:
    - architecture-sensitive or high-risk slice -> `oma-director` for reassignment before retry
    - never loop fallback retries
 9. Prefer editing existing files; create new files only when required by accepted scope.
-10. Keep each execution slice small and reviewable; keep the success path terse unless the slice stops early or blocks.
+10. Keep each execution slice small and reviewable; keep the success path terse unless the slice stops early or blocks. This slice consumes one slice from the active loop budget; report `slice n/N` when a budget is known.
 11. Record changed files, workspace lane, baseline anchor, rationale, and any early-stop or blocked termination reason.
 12. Include checks/tests performed for this slice.
 13. If lane health is unsafe for review or automation, call it out and recommend `/oma:workspace audit` or isolated worktree use.
@@ -47,6 +47,7 @@ Output format:
 
 ## Scope Slice
 - task id:
+- slice: n/N
 - ...
 
 ## Execution Outcome

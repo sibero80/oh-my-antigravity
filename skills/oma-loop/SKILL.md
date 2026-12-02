@@ -19,14 +19,21 @@ Protocol:
 6. Stop only when:
    - all criteria pass (done),
    - hard blocker exists (blocked),
-   - max cycles reached (escalate).
-7. Default max cycles: 3 for one invocation unless user overrides.
-8. Respect the native Stop guard: when a Stop hook already forced another cycle this turn (`continuationActive` or `executionNum` > 0), continue that cycle instead of starting a duplicate; when the host ended the turn, report the next cycle command instead of claiming it ran.
-9. Read `.omg/state/session-lock.json` before mutating shared workflow state.
-10. If filesystem tools are available:
+   - the same failure signature repeats (blocked, see step 8),
+   - the budget is spent (escalate).
+7. Budget: one invocation gets `max_cycles` cycles and `max_slices` execution slices.
+   - `--cycles=N` / `--slices=N` override for this invocation only
+   - default from `.omg/state/mode.json` `max_autonomous_cycles` when present, else 3 cycles and 3 slices
+   - one `team-exec` consumes one slice; one `exec -> verify` pass consumes one cycle
+   - report `budget: cycles n/N, slices n/N` in the response and the checkpoint
+   - on exhaustion stop with the exact command that continues the work; never raise the budget mid-run to keep going
+8. Repeated failure: normalize the failure signature (failing command plus its first error line, with paths and line numbers stripped). If the same signature appears twice, or the same fix is applied twice without changing it, stop as `blocked` and escalate the signature, what was tried, and the missing information instead of a third attempt.
+9. Respect the native Stop guard: when a Stop hook already forced another cycle this turn (`continuationActive` or `executionNum` > 0), continue that cycle instead of starting a duplicate; when the host ended the turn, report the next cycle command instead of claiming it ran.
+10. Read `.omg/state/session-lock.json` before mutating shared workflow state.
+11. If filesystem tools are available:
    - if the current orchestration session owns the lock, update `.omg/state/workflow.md`, `.omg/state/taskboard.md`, and `.omg/state/checkpoint.md`
    - otherwise write session-local drafts under `.omg/state/sessions/[session-slug]/` and report the ownership conflict
 
 Response:
 - Keep it concise and operator-facing.
-- Include `Loop Status`, `Cycle Evidence`, `Remaining Backlog`, and `Next Command`.
+- Include `Loop Status`, `Cycle Evidence`, `Budget`, `Remaining Backlog`, and `Next Command`.

@@ -9,8 +9,12 @@ Autopilot protocol:
 1. Start with `team-plan`, `team-prd`, and `taskboard`.
 2. Execute iterative cycles of `team-exec -> team-verify -> team-fix`.
 3. After each cycle, evaluate done criteria, blocker status, and taskboard verification coverage.
-4. Stop when all acceptance criteria pass and tracked tasks are verified, when blocked, or when max cycles are reached.
-5. Default max cycles: 5 (override only if user explicitly requests).
+4. Stop when all acceptance criteria pass and tracked tasks are verified, when blocked (including the same failure signature twice), or when the budget is spent.
+5. Budget: `max_cycles` cycles and `max_slices` execution slices per invocation.
+   - `--cycles=N` / `--slices=N` override for this invocation only
+   - default from `.omg/state/mode.json` `max_autonomous_cycles` when present, else 5 cycles and 5 slices
+   - one `team-exec` consumes one slice; one `exec -> verify` pass consumes one cycle
+   - report `budget: cycles n/N, slices n/N`; on exhaustion stop with the exact command that continues the work, never raise it mid-run to keep going
 
 State handling:
 - Read `.omg/state/session-lock.json` before mutating shared workflow state.
@@ -22,7 +26,7 @@ State handling:
 Output format:
 ## Mode
 - autopilot
-- max cycles:
+- budget: cycles n/N, slices n/N
 
 ## Cycle Board
 | Cycle | Stage Result | Remaining TODO | Blockers |
