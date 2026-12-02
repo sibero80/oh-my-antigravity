@@ -13,6 +13,12 @@ This is a fork of [oh-my-antigravity](https://github.com/Joonghyun-Lee-Frieren/o
 Requires **Antigravity CLI 1.5.21+** (`agy --version`) and **Node.js 20+** (the learn hook runs on Node; without it the hook fails open and only the nudge is lost).
 
 ```bash
+agy plugin install https://github.com/sibero80/oh-my-antigravity
+```
+
+To pin the branch so the install cannot follow a future default-branch change, use the tree URL instead:
+
+```bash
 agy plugin install https://github.com/sibero80/oh-my-antigravity/tree/agy-native
 ```
 
@@ -68,7 +74,7 @@ Upgrade by re-running the install command; `agy plugin list` should show a singl
 
 ### Legacy (Gemini CLI)
 
-`gemini-extension.json` is kept as a legacy marker, but its commands and hooks are now agy skills and agy events. A bare repository URL installs the `main` branch (upstream v1.x), not this build, so check out `agy-native` first if you need the legacy extension.
+`gemini-extension.json` is kept as a legacy marker, but its commands and hooks are now agy skills and agy events. Gemini CLI support is best-effort: install from a local checkout of this repository's default branch. The upstream v1.x line on this fork's `main` is a different design and is not this build.
 
 ---
 

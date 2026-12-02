@@ -1,8 +1,8 @@
 # oh-my-antigravity Installation Guide (Antigravity CLI)
 
 This fork continues the upstream 0.9.2 line as a native Antigravity CLI (`agy`)
-plugin. Upstream has since diverged to v1.x with a different design, so install
-this fork's `agy-native` branch rather than a bare repository URL.
+plugin. Upstream has since diverged to v1.x with a different design; `agy-native`
+is this fork's default branch, and the tree URL pins it explicitly.
 
 ## Prerequisites
 
@@ -11,6 +11,12 @@ this fork's `agy-native` branch rather than a bare repository URL.
 - Node.js 20+ for the learn hook; without it the hook fails open and only the nudge is lost. Node is also needed for the repository checks (`npm test`).
 
 ## Step 1: Install as an agy plugin
+
+```bash
+agy plugin install https://github.com/sibero80/oh-my-antigravity
+```
+
+To pin the branch so the install cannot follow a future default-branch change:
 
 ```bash
 agy plugin install https://github.com/sibero80/oh-my-antigravity/tree/agy-native
