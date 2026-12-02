@@ -1,13 +1,19 @@
 #!/usr/bin/env node
 /**
- * OmA Learn Signal Hook
+ * OmA Learn Signal Hook (Antigravity CLI)
  *
  * Safety-hardened learn nudger:
+ * - runs on PreInvocation and injects a non-blocking system message
  * - skips informational-only sessions
- * - suppresses nudges while deep-interview lock is active
+ * - suppresses nudges while the deep-interview lock is active
  * - enforces cross-session cooldown to reduce repeat nudges
  * - deduplicates repeated transcript snapshots
  * - sanitizes legacy state before reuse
+ *
+ * The Antigravity CLI renders `injectSteps[].systemMessage`, so the nudge stays
+ * visible without blocking the turn. A `Stop` hook has no such channel: its
+ * only visible output is `reason`, which is delivered by returning `continue`
+ * and therefore costs an extra model turn.
  */
 
 import crypto from "node:crypto";
@@ -57,7 +63,7 @@ const INFORMATIONAL_PREFIXES = [
 const LEARN_HOOK_KEYS = new Set([
   "learn",
   "learn-signal",
-  "oma-learn-signal-after-agent",
+  "oma-learn-signal",
 ]);
 
 function readStdinText() {
@@ -355,33 +361,23 @@ function writeState(statePath, state) {
   }
 }
 
-function emitHookOutput(systemMessage) {
+// Antigravity CLI contract: `injectSteps` with a nested `systemMessage` object.
+// An empty object means "no change".
+function emitInject(systemMessage) {
+  if (!systemMessage) {
+    process.stdout.write("{}");
+    return;
+  }
   const output = {
-    decision: "allow",
-    systemMessage,
+    injectSteps: [
+      {
+        systemMessage: {
+          systemMessage,
+        },
+      },
+    ],
   };
   process.stdout.write(JSON.stringify(output));
-}
-
-function asText(value) {
-  if (typeof value === "string") {
-    return value;
-  }
-  if (Array.isArray(value)) {
-    return value.map((item) => asText(item)).filter(Boolean).join(" ");
-  }
-  if (value && typeof value === "object") {
-    if (typeof value.text === "string") {
-      return value.text;
-    }
-    if (typeof value.content === "string" || Array.isArray(value.content) || (value.content && typeof value.content === "object")) {
-      return asText(value.content);
-    }
-    if (typeof value.value === "string") {
-      return value.value;
-    }
-  }
-  return "";
 }
 
 function normalizeText(text) {
@@ -407,6 +403,36 @@ function isInformationalOnlyQuery(text) {
     }
   }
   return false;
+}
+
+// Antigravity transcripts are JSONL (`transcript_full.jsonl`), one step per
+// line. User turns are `type: "USER_INPUT"` with the prompt wrapped in
+// <USER_REQUEST> plus metadata blocks.
+function stripUserStepContent(content) {
+  if (typeof content !== "string") {
+    return "";
+  }
+  const request = /<USER_REQUEST>([\s\S]*?)<\/USER_REQUEST>/.exec(content);
+  const body = request ? request[1] : content;
+  return body
+    .replace(/<[A-Z0-9_]+>[\s\S]*?<\/[A-Z0-9_]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function readUserTexts(transcriptRaw) {
+  const userTexts = [];
+  for (const line of transcriptRaw.split(/\r?\n/)) {
+    if (!line.trim()) {
+      continue;
+    }
+    const step = safeJsonParse(line, null);
+    if (!step || step.type !== "USER_INPUT") {
+      continue;
+    }
+    userTexts.push(stripUserStepContent(step.content));
+  }
+  return userTexts;
 }
 
 function classifySession(userTexts) {
@@ -503,14 +529,20 @@ async function main() {
   const rawInput = await readStdinText();
   const hookInput = safeJsonParse(rawInput, {});
 
+  // Only the pre-model event can inject a non-blocking message.
+  if (hookInput?.hookEventName && hookInput.hookEventName !== "PreInvocation") {
+    emitInject("");
+    return;
+  }
+
   const sessionCwd = resolveSessionCwd(hookInput);
   const sessionId =
-    typeof hookInput?.session_id === "string" && hookInput.session_id
-      ? hookInput.session_id
+    typeof hookInput?.conversationId === "string" && hookInput.conversationId
+      ? hookInput.conversationId
       : "unknown";
   const transcriptPath =
-    typeof hookInput?.transcript_path === "string" && hookInput.transcript_path
-      ? hookInput.transcript_path
+    typeof hookInput?.transcriptPath === "string" && hookInput.transcriptPath
+      ? hookInput.transcriptPath
       : "";
   const quietHooks = isTruthy(process.env[QUIET_HOOKS_ENV]);
   const hookProfile = resolveHookProfile();
@@ -527,17 +559,17 @@ async function main() {
     hookProfile === "minimal" || isHookDisabled(disabledHooks, [...LEARN_HOOK_KEYS]);
 
   if (learnHookDisabled) {
-    emitHookOutput("");
+    emitInject("");
     return;
   }
   const allowDelegatedHooks = isTruthy(process.env[ALLOW_DELEGATED_HOOKS_ENV]);
   if (!allowDelegatedHooks && isDelegatedSubagentTurn(hookInput)) {
-    emitHookOutput("");
+    emitInject("");
     return;
   }
 
   if (!statePath) {
-    emitHookOutput("");
+    emitInject("");
     return;
   }
 
@@ -546,7 +578,7 @@ async function main() {
     const duplicateEvent =
       prevState.last_session_id === sessionId && prevState.last_event_key === eventKey;
     if (duplicateEvent) {
-      emitHookOutput("");
+      emitInject("");
       return;
     }
     writeState(statePath, {
@@ -556,7 +588,7 @@ async function main() {
       last_reason: "missing-transcript",
       updated_at: new Date().toISOString(),
     });
-    emitHookOutput("");
+    emitInject("");
     return;
   }
 
@@ -565,16 +597,11 @@ async function main() {
   const duplicateEvent =
     prevState.last_session_id === sessionId && prevState.last_event_key === eventKey;
   if (duplicateEvent) {
-    emitHookOutput("");
+    emitInject("");
     return;
   }
 
-  const transcript = safeJsonParse(transcriptRaw, { messages: [] });
-  const messages = Array.isArray(transcript.messages) ? transcript.messages : [];
-  const userTexts = messages
-    .filter((msg) => msg?.type === "user")
-    .map((msg) => asText(msg?.content ?? msg?.message ?? msg?.text));
-
+  const userTexts = readUserTexts(transcriptRaw);
   const messageCount = userTexts.filter((text) => normalizeText(text).length > 0).length;
   const classification = classifySession(userTexts);
   let reason = "";
@@ -584,9 +611,7 @@ async function main() {
     reason = "short-session";
   } else if (deepInterviewLockActive) {
     reason = "deep-interview-lock-active";
-  } else if (
-    isPromptCooldownActive(prevState, config.promptCooldownMinutes, nowMs)
-  ) {
+  } else if (isPromptCooldownActive(prevState, config.promptCooldownMinutes, nowMs)) {
     reason = "prompt-cooldown-active";
   } else if (classification.informationalOnly) {
     reason = "informational-only";
@@ -602,7 +627,7 @@ async function main() {
 
   const systemMessage =
     shouldPrompt && !quietHooks
-      ? `[OMA][Learn] Actionable session signals detected (${classification.actionableCount}/${messageCount}). Run '/oma:learn' to extract reusable patterns into ${config.learnedSkillsPath}.`
+      ? `[OMA][Learn] Actionable session signals detected (${classification.actionableCount}/${messageCount}). Run '/oma-learn' to extract reusable patterns into ${config.learnedSkillsPath}. The native '/learn' command is an equivalent review surface.`
       : "";
 
   writeState(statePath, {
@@ -619,16 +644,12 @@ async function main() {
     updated_at: nowIso,
   });
 
-  emitHookOutput(systemMessage);
+  emitInject(systemMessage);
 }
 
 main().catch((err) => {
   const quietHooks = isTruthy(process.env[QUIET_HOOKS_ENV]);
-  const fallback = {
-    decision: "allow",
-    systemMessage: quietHooks
-      ? ""
-      : `[OMA][Learn] monitor-hook error: ${err?.message || String(err)}`,
-  };
-  process.stdout.write(JSON.stringify(fallback));
+  emitInject(
+    quietHooks ? "" : `[OMA][Learn] monitor-hook error: ${err?.message || String(err)}`,
+  );
 });

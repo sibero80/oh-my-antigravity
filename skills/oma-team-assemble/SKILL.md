@@ -25,10 +25,10 @@ Protocol:
    - execution lane: `oma-executor` when implementation is required
    - quality lane: `oma-reviewer`, `oma-verifier`, `oma-debugger`
    - editorial lane: `oma-editor` for final packaging
-4. Assign model profiles by lane:
-   - judgment and acceptance gates -> `gemini-3.1-pro-preview`
-   - implementation-heavy execution -> `gemini-3-flash-preview`
-   - broad low-risk exploration -> `gemini-3.1-flash-lite-preview` (upgrade to `gemini-3.1-pro-preview` if depth is critical)
+4. Assign model tiers by lane (native Orchestrator roles resolve the actual model):
+   - judgment and acceptance gates -> `pro`
+   - implementation-heavy execution -> `flash`
+   - broad low-risk exploration -> `flash` (use `pro` if depth is critical)
 5. Assign reasoning effort per lane:
    - load `.omg/state/reasoning.json` when available
    - apply teammate overrides first, then global default

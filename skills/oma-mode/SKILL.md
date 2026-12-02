@@ -28,9 +28,9 @@ Mode behavior:
 Suggested `mode.json` shape:
 {
   "mode": "<selected>",
-  "planning_model": "gemini-3.1-pro-preview",
-  "execution_model": "gemini-3-flash-preview",
-  "quick_edit_model": "gemini-3.1-flash-lite-preview",
+  "planning_model": "pro",
+  "execution_model": "flash",
+  "quick_edit_model": "flash",
   "verification_strictness": "normal|high",
   "max_autonomous_cycles": 5
 }

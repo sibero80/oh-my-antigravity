@@ -11,31 +11,27 @@ Protocol:
    - `on` / `off`
    - `profile <strict|balanced|fast>`
    - `events`
-2. Manage native event triggers:
-   - `SessionStart`
-   - `SessionEnd`
-   - `BeforeAgent`
-   - `AfterAgent`
-   - `BeforeModel`
-   - `AfterModel`
-   - `BeforeToolSelection`
-   - `BeforeTool`
-   - `AfterTool`
-   - `PreCompress`
-   - `Notification`
+2. Manage native event triggers (Antigravity CLI):
+   - `SessionStart` (flat handler list)
+   - `PreInvocation` (flat list; can inject `systemMessage` steps or terminate the turn)
+   - `PostInvocation` (flat list; can force continuation)
+   - `PreToolUse` (matcher group; must return an explicit `allow`/`deny`/`ask` decision)
+   - `PostToolUse` (matcher group)
+   - `Stop` (flat list; `continue` blocks the stop, so guard on `continuationActive` and `executionNum`)
+   Antigravity CLI has no `BeforeModel` or `AfterAgent` event; the model router is retired and the learn signal now runs on `PreInvocation`.
 3. Manage derived signals (opt-in, state-driven mapping):
-   - `stage-transition` (from AfterAgent)
-   - `blocker-raised` (from AfterAgent)
-   - `agent-blocked` (from AfterAgent)
-   - `agent-finished-early` (from AfterAgent)
-   - `pre-verify` (from BeforeTool)
-   - `post-verify` (from AfterTool)
-   - `checkpoint-save` (from AfterTool)
-   - `blocker-repeat` (from Notification)
-   - `loop-stall` (from Notification/AfterAgent)
-   - `risk-spike` (from Notification/AfterAgent)
-   - `context-drift` (from PreCompress)
-   - `token-burst` (from AfterModel)
+   - `stage-transition` (from Stop)
+   - `blocker-raised` (from Stop)
+   - `agent-blocked` (from PostToolUse/Stop)
+   - `agent-finished-early` (from Stop)
+   - `pre-verify` (from PreToolUse)
+   - `post-verify` (from PostToolUse)
+   - `checkpoint-save` (from PostToolUse)
+   - `blocker-repeat` (from Stop)
+   - `loop-stall` (from Stop)
+   - `risk-spike` (from PreToolUse)
+   - `context-drift` (from PreInvocation)
+   - `token-burst` (from PreInvocation)
 4. Build deterministic execution lanes:
    - `P0-safety` (permission/risk guardrails)
    - `P1-quality` (tests/docs/acceptance checks)
@@ -51,9 +47,10 @@ Protocol:
    - blocked continuations must re-enter `P0-safety` once before `P1` or `P2`
    - terminal hooks must not double-fire after continuation or retry
 7. Detect duplicate delivery risk:
-   - if the same OmA hook appears to be registered through both extension-managed hooks and a manual/user-maintained hook file, call out the coexistence risk explicitly
-   - prefer one authoritative registration path per event to avoid duplicate AfterAgent output
-   - do not recommend editing shipped hook files first when env/runtime controls or extension-managed settings can solve the issue safely
+   - plugin hooks load only from `hooks.json` at the plugin root; `hooks/hooks.json` is ignored by the loader
+   - if the same OmA hook is also registered by a workspace `.agents/hooks.json`, call out the coexistence risk explicitly
+   - prefer one authoritative registration path per event
+   - do not recommend editing shipped hook files first when env/runtime controls can solve the issue safely
 8. Enforce team-safety: side-effect hooks must be disabled in delegated sub-agent turns unless user explicitly allows them.
 9. Read `.omg/state/session-lock.json` before mutating shared hook-policy state.
 10. If filesystem tools are available:
@@ -64,7 +61,7 @@ Suggested `hooks.json` shape:
 {
   "enabled": true,
   "profile": "balanced",
-  "native_events": ["SessionStart", "SessionEnd", "BeforeAgent", "AfterAgent", "BeforeModel", "AfterModel", "BeforeToolSelection", "BeforeTool", "AfterTool", "PreCompress", "Notification"],
+  "native_events": ["SessionStart", "PreInvocation", "PostInvocation", "PreToolUse", "PostToolUse", "Stop"],
   "derived_signals": {
     "context-drift": true,
     "risk-spike": true,
@@ -91,8 +88,8 @@ Suggested `hooks.json` shape:
   },
   "runtime_controls": {
     "hook_profile_env": "OMG_HOOK_PROFILE=minimal|balanced|strict",
-    "disabled_hooks_env": "OMG_DISABLED_HOOKS=learn,model-routing",
-    "plans_dir_env": "GEMINI_PLANS_DIR when provided by Gemini CLI"
+    "disabled_hooks_env": "OMG_DISABLED_HOOKS=learn",
+    "plugin_data_env": "PLUGIN_DATA for plugin-private caches only; shared workflow state stays in .omg/state"
   },
   "team_safety": {
     "disable_side_effects_for_worker_sessions": true

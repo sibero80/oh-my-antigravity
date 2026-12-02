@@ -31,7 +31,7 @@ Use this skill to break down complex, multi-stage projects into sequential micro
    - If a goal fails or is blocked, halt the workflow and prompt for troubleshooting or manual recovery.
 
 4. **Handoff generation**:
-   - Generate a precise `/oma:goal` or `/oma:team` command using the `--intent` pin pattern for the current active goal.
+   - Generate a precise `/oma-goal` or `/oma-team` command using the `--intent` pin pattern for the current active goal.
 
 ## Output Template
 
@@ -50,5 +50,5 @@ Use this skill to break down complex, multi-stage projects into sequential micro
 | ... | ... | ... | ... | ... |
 
 ## Handoff Directive
-- Command: `/oma:goal "..."`
+- Command: `/oma-goal "..."`
 ```

@@ -44,6 +44,6 @@ Use this skill when the request is non-trivial and should be planned before edit
 
 ## Notes
 
-- This is a slash-friendly alias for the core planning skill to avoid collisions with Gemini CLI's built-in `/plan` command.
+- This is a slash-friendly alias for the core planning skill to avoid collisions with Antigravity CLI's built-in `/plan` command.
 - Delegate architecture tradeoffs to `oma-architect` when needed.
 - Keep plans executable and testable, not abstract.

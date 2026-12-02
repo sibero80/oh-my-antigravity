@@ -4,7 +4,7 @@ OmA adds a role-driven workflow layer to Gemini CLI.
 
 ## Primary Interface
 
-- Use `/oma:*` commands for operational control.
+- Use `/oma-*` commands for operational control.
 - Keep always-on context thin; heavy procedure belongs in the invoked command, not here.
 - Retained skills are limited to: `$plan`, `$oma-plan`, `$execute`, `$prd`, `$ralplan`, `$research`, `$deep-dive`, `$blueprint`, `$context-optimize`, `$learn`, `$ultragoal`.
 
@@ -29,7 +29,7 @@ OmA adds a role-driven workflow layer to Gemini CLI.
 
 ## Workflow State: Interviewing
 
-- **Entry**: Triggered via depth keywords (`low|medium|high`) on `/oma:intent`.
+- **Entry**: Triggered via depth keywords (`low|medium|high`) on `/oma-intent`.
 - **Hold**: All automated implementation pipelines are blocked while in this state.
 - **Agent**: `interview` is the exclusive agent active during this state.
 - **Persistence**: Dialogue state, confirmed facts, and `ready_to_run_prompt` must be saved to `.omg/state/interviews/[slug]/context.json`, with `.omg/state/interviews/active.json` pointing at the current session.
@@ -37,7 +37,7 @@ OmA adds a role-driven workflow layer to Gemini CLI.
 
 ## Intent Pinning Pattern
 
-- **Handoff Accuracy**: Every `/oma:*` command recommendation **MUST** include the `--intent="[Core Objective]"` flag to prevent context drift between agents.
+- **Handoff Accuracy**: Every `/oma-*` command recommendation **MUST** include the `--intent="[Core Objective]"` flag to prevent context drift between agents.
 - **North Star**: Receiving agents use the `--intent` flag as their primary directive, overriding background noise.
 
 ## Context and State Management
@@ -71,7 +71,7 @@ OmA adds a role-driven workflow layer to Gemini CLI.
 
 ## Command Response Contract
 
-- Keep `/oma:*` outputs concise and operator-facing.
+- Keep `/oma-*` outputs concise and operator-facing.
 - State status/decision first, then blockers/risks, then the next command.
 - Use tables only for matrices or comparisons. Mention evidence/persisted files only when relevant.
 

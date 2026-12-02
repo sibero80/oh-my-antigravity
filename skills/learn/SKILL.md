@@ -24,7 +24,7 @@ This skill runs as a **SessionEnd hook** at the end of each session:
 
 ### Interactive Selective Save
 
-When `/oma:learn` is run, the agent will:
+When `/oma-learn` is run, the agent will:
 1. Identify high-signal reusable patterns.
 2. List these patterns with unique IDs.
 3. **Ask the user** whether to save all or specific ones.
@@ -65,6 +65,6 @@ Edit `.omg/rules/learn.json` to customize:
 
 ## Related
 
-- `/oma:memory` - Project-level knowledge.
-- `/oma:rules` - Context-aware rule application.
-- `/oma:learn` - Manual pattern extraction command.
+- `/oma-memory` - Project-level knowledge.
+- `/oma-rules` - Context-aware rule application.
+- `/oma-learn` - Manual pattern extraction command.

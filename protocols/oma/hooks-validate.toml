@@ -15,18 +15,22 @@ Validation checklist:
    - blocked continuations re-enter `P0-safety` before `P1` or `P2`
    - terminal hooks do not double-fire after retry or continuation
 6. Detect duplicate registration risk:
-   - extension-managed hook commands duplicated by manual/user hook config
-   - multiple AfterAgent registrations that would emit the same OmA signal twice
+   - plugin hooks duplicated by a workspace `.agents/hooks.json`
+   - multiple registrations that would emit the same OmA signal twice
+   - `hooks/hooks.json` present alongside a root `hooks.json` (the loader reads only the root file)
 7. Verify runtime control consistency:
    - `OMG_HOOK_PROFILE=minimal|balanced|strict` semantics stay consistent with current hook surfaces
    - `OMG_DISABLED_HOOKS` values do not silently disable more than the operator intended
-   - `OMG_MODEL_ROUTING_TRACE=1` is treated as diagnostics-only and does not add user-visible hook output
-   - BeforeModel hook stdout remains a single JSON decision payload even when trace writing fails
-8. Verify team-safety policy:
+   - `OMG_STATE_ROOT` and `OMG_HOOKS_QUIET` still behave as documented for the learn signal
+   - every hook command uses a relative script path and emits valid JSON for its event
+   - a `PreToolUse` hook always emits an explicit decision, because an empty object denies the tool
+   - a `Stop` hook that returns `continue` also checks `continuationActive`/`executionNum` so it cannot loop
+8. Run `agy plugin validate . --strict` and report its errors/warnings alongside the hook findings.
+9. Verify team-safety policy:
    - side-effect hooks disabled in worker/delegated sessions
    - high-risk hooks require explicit user confirmation context
-9. Report failures by severity (`critical`, `major`, `minor`).
-10. If filesystem tools are available, write/update `.omg/state/hooks-validation.md`.
+10. Report failures by severity (`critical`, `major`, `minor`).
+11. If filesystem tools are available, write/update `.omg/state/hooks-validation.md`.
 
 Output format:
 ## Validation Result

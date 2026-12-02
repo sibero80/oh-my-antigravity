@@ -22,7 +22,7 @@ Output format:
 
 ## Preview
 ```text
-[OMA][MODEL balanced gemini-3.1-pro-preview/gemini-3-flash-preview/gemini-3.1-flash-lite-preview preview:on][MODE balanced][STAGE team-exec][TASKS 3/8][RISKS 1][NEXT /oma-team-verify]
+[OMA][MODEL balanced pro/flash/flash preview:on][MODE balanced][STAGE team-exec][TASKS 3/8][RISKS 1][NEXT /oma-team-verify]
 ```
 
 ## Next Command

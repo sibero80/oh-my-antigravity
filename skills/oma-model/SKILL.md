@@ -15,11 +15,11 @@ Protocol:
    - examples:
      - `auto`
      - `balanced`
-     - `custom planning=gemini-3.1-pro-preview execution=gemini-3-flash-preview quick=gemini-3.1-flash-lite-preview review_verify=gemini-3.1-pro-preview`
+     - `custom planning=pro execution=flash quick=flash review_verify=pro`
 2. Supported strategies:
-   - `balanced` (default): role-aware lane split (`gemini-3.1-pro-preview` for planning/review, `gemini-3-flash-preview` for execution, `gemini-3.1-flash-lite-preview` for quick low-risk edits)
-   - `auto`: defer lane model selection to Gemini runtime auto-model policy across all lanes
-   - `custom`: operator-provided lane map with concrete model names or Antigravity CLI aliases
+   - `balanced` (default): tier-aware lane split (`pro` for planning/review, `flash` for execution and quick low-risk edits)
+   - `auto`: defer lane selection to the native Orchestrator policy in `/model` across all lanes
+   - `custom`: operator-provided lane map using supported tier aliases (`pro`, `flash`, `inherit`) or slugs from `agy models`
 3. If no strategy is provided, show current policy from `.omg/state/model.json` when available.
    - Also show `.omg/state/model-router-last.json` when it exists so operators can see the last selected lane, model, and match reason.
    - If the operator passes `trace on`, explain that `OMG_MODEL_ROUTING_TRACE=1` enables the lightweight last-decision trace without reintroducing a per-request banner.
@@ -30,17 +30,17 @@ Protocol:
    - review_verify
 5. If filesystem tools are available, write/update `.omg/state/model.json`.
 6. Clarify boundary:
-   - this command sets OmA orchestration defaults
-   - runtime model forcing still depends on Antigravity CLI runtime controls (for example `/model` or launch-time `--model` when supported)
+   - this command records OmA lane intent as tiers; it never pins a dated model ID
+   - runtime model selection is owned by Antigravity CLI (`/model`, the Orchestrator Planner/Executor row, or launch-time `--model`)
 
 Suggested `model.json` shape:
 {
   "strategy": "balanced|auto|custom",
   "lane_models": {
-    "planning": "gemini-3.1-pro-preview|auto|<custom>",
-    "execution": "gemini-3-flash-preview|auto|<custom>",
-    "quick_edit": "gemini-3.1-flash-lite-preview|auto|<custom>",
-    "review_verify": "gemini-3.1-pro-preview|auto|<custom>"
+    "planning": "pro|inherit|<native-model-slug>",
+    "execution": "flash|inherit|<native-model-slug>",
+    "quick_edit": "flash|inherit|<native-model-slug>",
+    "review_verify": "pro|inherit|<native-model-slug>"
   },
   "updated_at": "<ISO-8601>",
   "source": "oma:model",

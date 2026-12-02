@@ -16,10 +16,11 @@ Bootstrap protocol:
 3. If filesystem tools are available:
    - if the current orchestration session owns the lock, create/update `.omg/state/hooks.json`, `.omg/hooks/README.md`, and `.omg/hooks/plugins/*`
    - otherwise write `.omg/state/sessions/[session-slug]/hooks.json` plus session-local hook notes under `.omg/state/sessions/[session-slug]/hooks/` and report the ownership conflict
-4. Document plugin contract for runtime adapters:
-   - `onHookEvent(event, sdk)`
-   - `event` envelope: `event`, `source`, `session_id`, `task_id`, `lane`, `subagent`, `termination_reason`, `metadata`
-   - `sdk` capabilities: `log`, `state.get`, `state.set`, optional runtime bridge methods
+4. Document the Antigravity CLI hook contract for runtime adapters:
+   - hook files live in `hooks.json` at the plugin root; handlers run in the plugin folder, so use relative script paths (`node ./hooks/scripts/<name>.js`) and never `${PLUGIN_ROOT}`
+   - stdin is a JSON envelope with camelCase keys: `hookEventName`, `conversationId`, `cwd`, `workspacePaths`, `transcriptPath`, `lastUserInput`, `modelName`, plus per-event fields (`invocationNum`, `toolCall`, `executionNum`, `terminationReason`, `continuationActive`)
+   - stdout is a single JSON object per event; `PreInvocation` injects `injectSteps[].systemMessage`, `PreToolUse` must return an explicit decision, `Stop` returns `continue` only when it must block the stop
+   - `PLUGIN_ROOT` and `PLUGIN_DATA` are provided as environment variables; `PLUGIN_DATA` is for plugin-private caches, never for shared workflow state
 5. Add default guardrails:
    - side-effect hooks off for worker sessions
    - fail-open for non-critical lanes (`P2-optimization`)
@@ -38,6 +39,11 @@ Output format:
 ## Default Event Matrix
 | Event | Lane | Enabled | Side Effects |
 | --- | --- | --- | --- |
+| `SessionStart` | P0-safety | yes | none |
+| `PreInvocation` | P1-quality | yes | system-message injection only |
+| `PreToolUse` | P0-safety | opt-in | must emit an explicit decision |
+| `PostToolUse` | P1-quality | opt-in | none by default |
+| `Stop` | P0-safety | opt-in | may block the stop; guard on `executionNum` |
 
 ## Contract Notes
 - ...

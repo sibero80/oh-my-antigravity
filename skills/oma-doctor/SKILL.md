@@ -15,7 +15,7 @@ Supported scopes:
 - `team`: multi-agent/team-pipeline readiness diagnostics
 - `workspace`: lane/worktree hygiene and drift diagnostics
 - `hooks`: hook-policy safety and trigger-health diagnostics
-- `model`: model-router lane selection and trace diagnostics
+- `model`: lane tier intent and native `/model` alignment diagnostics
 
 Diagnostic protocol:
 1. Detect requested scope and run matching checks.
@@ -25,8 +25,9 @@ Diagnostic protocol:
 3. Verify command readiness for core flows (`team`, `intent`, `workspace`, `taskboard`, `loop`, `rules`, `memory`, `hooks`, `notify`, `reasoning`, `approval`).
 4. Verify retained deep-work skills (`plan`, `oma-plan`, `execute`, `prd`, `ralplan`, `research`, `deep-dive`, `context-optimize`, `ultragoal`) and their metadata integrity.
 5. Check state artifacts and drift risks under `.omg/state/` when available, including lane health, trust notes, and hook lifecycle policy.
-6. Inspect model-router diagnostics:
-   - read `.omg/state/model.json` and `.omg/state/model-router-last.json` when present
+6. Inspect model diagnostics:
+   - read `.omg/state/model.json` when present
+   - treat `.omg/state/model-router-last.json` as a legacy artifact from the retired `BeforeModel` router; Antigravity CLI has no `BeforeModel` event
    - confirm the selected lane, strategy, model, and reason match the current task type
    - if no trace exists and routing is unclear, recommend rerunning with `OMG_MODEL_ROUTING_TRACE=1`
    - treat stale trace timestamps, unknown lanes, or missing lane model mappings as actionable findings
@@ -58,12 +59,11 @@ Diagnostic protocol:
    - missing or stale `.omg/state/cancel-signal.json` during resume handoff
    - hook safety policy gaps for autonomous loops
    - hook lifecycle asymmetry (start without terminal outcome, blocked continuation skipping safety re-entry)
-   - duplicate OmA hook registration causing repeated AfterAgent output or mixed manual/extension hook paths
+   - duplicate OmA hook registration (plugin root `hooks.json` plus a workspace `.agents/hooks.json`) causing repeated signals
    - runtime hook profile/disable env vars producing unexpected silence or reduced hook coverage
-   - model router trace disabled during routing investigations
    - stale `.omg/state/model-router-last.json` causing wrong assumptions about the active lane
    - custom model strategy missing one of `planning`, `execution`, `quick_edit`, or `review_verify`
-   - hook plans or plan-session state not accounting for `GEMINI_PLANS_DIR` when the runtime provides it
+   - a lane tier that is not one of `pro`, `flash`, or `inherit`, or a pinned dated model ID
    - repeated learn nudges due missing cooldown policy in `.omg/rules/learn.json`
    - repeated denied tool calls without escalation path
 8. Produce concrete remediation actions in priority order.

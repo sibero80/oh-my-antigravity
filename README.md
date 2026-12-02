@@ -108,7 +108,7 @@ Note: extension install/update commands run in terminal mode (`gemini extensions
 | Core building blocks | `GEMINI.md`, `agents/`, `commands/`, `skills/`, `context/` |
 | Main use case | Complex implementation tasks that need plan -> execute -> review loops |
 | Control surface | Slash-command-first `/oma:*` control plane + 11 retained `$skills` (including `oma-plan` alias) + sub-agent delegation |
-| Default model strategy | Configurable via `/oma:model` (`balanced` lane split uses `gemini-3.1-pro-preview` / `gemini-3-flash-preview` / `gemini-3.1-flash-lite-preview` by default, with optional `auto` or `custom` overrides) |
+| Default model strategy | Configurable via `/oma:model` (`balanced` uses the `pro` tier for planning and review and the `flash` tier for execution and quick edits, with optional `auto` or `custom` overrides; the native Orchestrator resolves the actual model) |
 
 ## Why OmA
 
@@ -214,7 +214,7 @@ OmA ships a quiet model-routing hook. The previous `AfterAgent` quota-watch usag
 - Hook entrypoint: `hooks/hooks.json` (`BeforeModel` -> `oma-model-router`)
 - Script: `hooks/scripts/before-model-banner.js`
 - Behavior: silently maps outgoing model requests to the active OmA strategy (`balanced`, `auto`, or `custom`) without printing a model banner
-- Default balanced routing: planning/review -> `gemini-3.1-pro-preview`, execution -> `gemini-3-flash-preview`, quick edits -> `gemini-3.1-flash-lite-preview`
+- Default balanced routing: planning/review -> `pro`, execution -> `flash`, quick edits -> `flash`
 - Optional disable: `OMG_DISABLED_HOOKS=model-routing` or `OMG_MODEL_ROUTING=off`
 - Optional trace: `OMG_MODEL_ROUTING_TRACE=1` writes the latest lane/model decision to `.omg/state/model-router-last.json`
 
@@ -333,21 +333,21 @@ Retained skills are intentionally limited to a compact set so the extension load
 
 ### Sub-agents
 
-| Agent | Primary responsibility | Preferred model profile |
+| Agent | Primary responsibility | Preferred tier |
 | --- | --- | --- |
-| `oma-architect` | System boundaries, interfaces, long-term maintainability | `gemini-3.1-pro-preview` |
-| `oma-planner` | Task decomposition and sequencing | `gemini-3.1-pro-preview` |
-| `oma-product` | Scope lock, non-goals, and measurable acceptance criteria | `gemini-3.1-pro-preview` |
-| `oma-executor` | Fast implementation cycles | `gemini-3-flash-preview` |
-| `oma-reviewer` | Correctness and regression risk checks | `gemini-3.1-pro-preview` |
-| `oma-verifier` | Acceptance-gate evidence and release-readiness checks | `gemini-3.1-pro-preview` |
-| `oma-debugger` | Root-cause analysis and patch strategy | `gemini-3.1-pro-preview` |
-| `oma-consensus` | Option scoring and decision convergence | `gemini-3.1-pro-preview` |
-| `oma-researcher` | External option analysis and synthesis | `gemini-3.1-pro-preview` |
-| `oma-director` | Team message routing, conflict resolution, and lifecycle orchestration | `gemini-3.1-pro-preview` |
-| `oma-consultant` | Strategic analysis criteria and recommendation framing | `gemini-3.1-pro-preview` |
-| `oma-editor` | Final deliverable structure, consistency, and audience fit | `gemini-3-flash-preview` |
-| `oma-quick` | Small, tactical fixes | `gemini-3.1-flash-lite-preview` |
+| `oma-architect` | System boundaries, interfaces, long-term maintainability | `pro` |
+| `oma-planner` | Task decomposition and sequencing | `pro` |
+| `oma-product` | Scope lock, non-goals, and measurable acceptance criteria | `pro` |
+| `oma-executor` | Fast implementation cycles | `flash` |
+| `oma-reviewer` | Correctness and regression risk checks | `pro` |
+| `oma-verifier` | Acceptance-gate evidence and release-readiness checks | `pro` |
+| `oma-debugger` | Root-cause analysis and patch strategy | `pro` |
+| `oma-consensus` | Option scoring and decision convergence | `pro` |
+| `oma-researcher` | External option analysis and synthesis | `pro` |
+| `oma-director` | Team message routing, conflict resolution, and lifecycle orchestration | `pro` |
+| `oma-consultant` | Strategic analysis criteria and recommendation framing | `pro` |
+| `oma-editor` | Final deliverable structure, consistency, and audience fit | `flash` |
+| `oma-quick` | Small, tactical fixes | `flash` |
 
 ## Context Layer Model
 

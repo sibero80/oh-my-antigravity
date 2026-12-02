@@ -1,0 +1,11 @@
+{
+  "oma-learn-signal": {
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./hooks/scripts/learn.js",
+        "timeout": 10
+      }
+    ]
+  }
+}

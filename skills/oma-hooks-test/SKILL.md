@@ -13,14 +13,14 @@ Use the user request following this skill invocation.
 Test protocol:
 1. Select or infer event sequence (default):
    - `SessionStart`
-   - `BeforeAgent`
-   - `stage-transition` (derived from AfterAgent)
-   - `BeforeTool` -> `pre-verify` (derived)
-   - `AfterTool` -> `post-verify` -> `checkpoint-save` (derived)
-   - `AfterAgent` -> `blocker-raised` -> `agent-blocked` (derived)
-   - `Notification` -> `blocker-repeat` -> `loop-stall` (derived)
-   - `PreCompress` -> `context-drift` (derived)
-   - `SessionEnd`
+   - `PreInvocation`
+   - `stage-transition` (derived from Stop)
+   - `PreToolUse` -> `pre-verify` (derived)
+   - `PostToolUse` -> `post-verify` -> `checkpoint-save` (derived)
+   - `Stop` -> `blocker-raised` -> `agent-blocked` (derived)
+   - `Stop` (repeat) -> `blocker-repeat` -> `loop-stall` (derived)
+   - `PreInvocation` -> `context-drift` (derived)
+   - `SessionStart` (next session)
 2. Evaluate trigger firing order by lane (`P0-safety -> P1-quality -> P2-optimization`).
 3. Simulate all defined derived signals:
    - `context-drift`: when summary entropy or token usage spikes
